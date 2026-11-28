@@ -43,6 +43,7 @@ var (
 // Forecast and views.
 var (
 	ErrForecastDivisorOutOfRange = &Error{Code: "workspace.forecast_divisor_out_of_range"}
+	ErrBalanceScaleOutOfOrder    = &Error{Code: "workspace.balance_thresholds_out_of_order"}
 	ErrForecastAmountNotPositive = &Error{Code: "forecast.amount_not_positive"}
 	ErrHorizonOutOfRange         = &Error{Code: "horizon.months_out_of_range"}
 )

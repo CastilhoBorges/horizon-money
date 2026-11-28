@@ -23,8 +23,8 @@ type Users interface {
 	Get(ctx context.Context, userID domain.ID) (domain.User, error)
 }
 
-// NewWorkspace is what creating a workspace takes; its threshold and divisor start at their seeded
-// defaults.
+// NewWorkspace is what creating a workspace takes. Its balance scale starts at its currency's defaults
+// (domain.DefaultBalanceScale) and its divisor at the seeded default.
 type NewWorkspace struct {
 	Name           string
 	Currency       domain.Currency

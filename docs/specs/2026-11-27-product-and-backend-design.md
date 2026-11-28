@@ -111,6 +111,8 @@ This spec covers the domain rules and the backend, including those account pages
 - `name`, `currency` (ISO 4217; must be BRL or a currency the rate provider supports),
   `initial_balance`, `initial_balance_date` (D0), `low_balance_threshold` (default 0),
   `forecast_divisor` (integer 28–31, default 30).
+  - *Amended by `2026-11-28-balance-scale-design.md`:* the low-balance threshold became a balance scale
+    of three lines, preset from the currency when the workspace is created.
 - **One balance.** `initial_balance` is the balance at the start of D0.
 - **Start from zero.** There is no history import; a workspace begins on D0 with that day's balance.
   - One-off movements dated before D0 are rejected.
@@ -192,6 +194,8 @@ Per day the API also returns:
 - `checked`;
 - `is_weekend` (Saturday or Sunday, from the date alone);
 - `status`: `negative` if the balance is below 0, `low` if it is between 0 and `low_balance_threshold`, `ok` otherwise.
+  - *Amended by `2026-11-28-balance-scale-design.md`:* five statuses, `comfortable`, `ok`, `low`,
+    `negative` and `critical`, rated on the workspace's balance scale (ADR-0016).
 
 The **horizon** is the same series over a range of months (default: the current month and the next two).
 
@@ -502,6 +506,7 @@ User-editable business parameters (§4.2, §4.3) are typed columns with defaults
 ## 7. Design decisions worth knowing
 
 1. Timezone, main currency and savings-rate band are user settings. Divisor and low-balance threshold are workspace settings.
+   *Amended by `2026-11-28-balance-scale-design.md`:* the threshold became the balance scale.
 2. Tags are per user, shared across workspaces, with no 100-tag limit.
 3. One-off movements before D0 are rejected, but series may start before D0 (only occurrences from D0
    count). D0 can move earlier, not later past existing data. A workspace's currency is frozen once it

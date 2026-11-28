@@ -152,24 +152,41 @@ func TestLedger_Days_StartsAtD0(t *testing.T) {
 func TestLedger_Days_Status(t *testing.T) {
 	t.Parallel()
 
+	// 2,000.00 / 1,000.00 / -1,000.00, the BRL defaults.
+	scale := domain.BalanceScale{Comfortable: 200000, Low: 100000, Critical: -100000}
 	tests := []struct {
-		name      string
-		balance   domain.Amount
-		threshold domain.Amount
-		expected  domain.Status
+		name     string
+		balance  domain.Amount
+		scale    domain.BalanceScale
+		expected domain.Status
 	}{
-		{name: "below zero", balance: -1, threshold: 10000, expected: domain.StatusNegative},
-		{name: "zero", balance: 0, threshold: 10000, expected: domain.StatusLow},
-		{name: "just below the threshold", balance: 9999, threshold: 10000, expected: domain.StatusLow},
-		{name: "at the threshold", balance: 10000, threshold: 10000, expected: domain.StatusOK},
-		{name: "zero with the default threshold", balance: 0, threshold: 0, expected: domain.StatusOK},
+		{name: "at the comfortable line", balance: 200000, scale: scale, expected: domain.StatusComfortable},
+		{name: "just below the comfortable line", balance: 199999, scale: scale, expected: domain.StatusOK},
+		{name: "at the low line", balance: 100000, scale: scale, expected: domain.StatusOK},
+		{name: "just below the low line", balance: 99999, scale: scale, expected: domain.StatusLow},
+		{name: "zero", balance: 0, scale: scale, expected: domain.StatusLow},
+		{name: "just below zero", balance: -1, scale: scale, expected: domain.StatusNegative},
+		{name: "at the critical line", balance: -100000, scale: scale, expected: domain.StatusNegative},
+		{name: "just below the critical line", balance: -100001, scale: scale, expected: domain.StatusCritical},
+		{
+			name: "a low line at zero empties low", balance: 0,
+			scale: domain.BalanceScale{Comfortable: 200000, Low: 0, Critical: -100000}, expected: domain.StatusOK,
+		},
+		{
+			name: "equal low and comfortable lines empty ok", balance: 100000,
+			scale: domain.BalanceScale{Comfortable: 100000, Low: 100000, Critical: -100000}, expected: domain.StatusComfortable,
+		},
+		{
+			name: "a critical line at zero empties negative", balance: -1,
+			scale: domain.BalanceScale{Comfortable: 200000, Low: 100000, Critical: 0}, expected: domain.StatusCritical,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			today := date(t, nov27)
-			ledger := domain.Ledger{Start: today, InitialBalance: tt.balance, LowThreshold: tt.threshold}
+			ledger := domain.Ledger{Start: today, InitialBalance: tt.balance, Scale: tt.scale}
 			days := ledger.Days(today, today, today)
 			if len(days) != 1 || days[0].Status != tt.expected {
 				t.Errorf("Days = %+v, want one day with status %s", days, tt.expected)
@@ -254,7 +271,7 @@ func TestNewLedger_SeriesEditsAndTransfers(t *testing.T) {
 
 	workspace := domain.Workspace{
 		ID: mustID(t, "01a21ec4-e9fa-7aa5-8edc-d14ef635e779"), Start: date(t, nov01), InitialBalance: 100000,
-		LowThreshold: 5000, ForecastDivisor: 30,
+		Scale: domain.BalanceScale{Comfortable: 9000, Low: 5000, Critical: -3000}, ForecastDivisor: 30,
 	}
 	other := mustID(t, "01a21ec4-e9fa-7aa5-8edc-d14ef635e780")
 	rentID := mustID(t, "01a21ec4-e9fa-7aa5-8edc-d14ef635e781")
@@ -281,7 +298,8 @@ func TestNewLedger_SeriesEditsAndTransfers(t *testing.T) {
 		t.Fatalf("NewLedger error = %v", err)
 	}
 	want := domain.Ledger{
-		Start: date(t, nov01), InitialBalance: 100000, DailyForecast: 0, LowThreshold: 5000,
+		Start: date(t, nov01), InitialBalance: 100000, DailyForecast: 0,
+		Scale:   domain.BalanceScale{Comfortable: 9000, Low: 5000, Critical: -3000},
 		Entries: []domain.Entry{entry(t, "2026-11-07", domain.TypeExpense, 130000)},
 		Transfers: []domain.TransferLeg{
 			{Date: date(t, "2026-11-10"), Amount: 20000, Incoming: false},

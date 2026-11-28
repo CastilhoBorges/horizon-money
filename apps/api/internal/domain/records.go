@@ -20,7 +20,7 @@ type Workspace struct {
 	Currency        Currency
 	InitialBalance  Amount
 	Start           Date // D0, the initial balance date
-	LowThreshold    Amount
+	Scale           BalanceScale
 	ForecastDivisor int
 	Archived        bool
 }

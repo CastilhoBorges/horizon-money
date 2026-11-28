@@ -12,9 +12,12 @@ import (
 type workspaces struct{ repo }
 
 func (r workspaces) Create(ctx context.Context, userID domain.ID, w port.NewWorkspace) (domain.Workspace, error) {
+	scale := domain.DefaultBalanceScale(w.Currency)
 	row, err := r.q.CreateWorkspace(ctx, sqlcgen.CreateWorkspaceParams{
 		UserID: toUUID(userID), Name: w.Name, Currency: w.Currency.Code(),
 		InitialBalance: int64(w.InitialBalance), InitialBalanceDate: toDate(w.Start),
+		ComfortableBalanceThreshold: int64(scale.Comfortable), LowBalanceThreshold: int64(scale.Low),
+		CriticalBalanceThreshold: int64(scale.Critical),
 	})
 	if err != nil {
 		return domain.Workspace{}, r.fail(ctx, "create", err, "user_id", userID.String())
@@ -54,10 +57,14 @@ func (r workspaces) Update(ctx context.Context, userID domain.ID, w domain.Works
 	if w.ForecastDivisor < domain.MinForecastDivisor || w.ForecastDivisor > domain.MaxForecastDivisor {
 		return domain.ErrForecastDivisorOutOfRange
 	}
+	if err := w.Scale.Validate(); err != nil {
+		return err
+	}
 	n, err := r.q.UpdateWorkspace(ctx, sqlcgen.UpdateWorkspaceParams{
 		ID: toUUID(w.ID), UserID: toUUID(userID), Name: w.Name, Currency: w.Currency.Code(),
 		InitialBalance: int64(w.InitialBalance), InitialBalanceDate: toDate(w.Start),
-		LowBalanceThreshold: int64(w.LowThreshold), ForecastDivisor: int16(w.ForecastDivisor),
+		ComfortableBalanceThreshold: int64(w.Scale.Comfortable), LowBalanceThreshold: int64(w.Scale.Low),
+		CriticalBalanceThreshold: int64(w.Scale.Critical), ForecastDivisor: int16(w.ForecastDivisor),
 	})
 	return r.affected(ctx, "update", n, err, w.ID)
 }
@@ -120,8 +127,13 @@ func (r workspaces) toWorkspace(ctx context.Context, row sqlcgen.Workspace) (dom
 			return domain.Workspace{
 				ID: fromUUID(row.ID), Name: row.Name, Currency: currency,
 				InitialBalance: domain.Amount(row.InitialBalance), Start: start,
-				LowThreshold: domain.Amount(row.LowBalanceThreshold), ForecastDivisor: int(row.ForecastDivisor),
-				Archived: row.ArchivedAt.Valid,
+				Scale: domain.BalanceScale{
+					Comfortable: domain.Amount(row.ComfortableBalanceThreshold),
+					Low:         domain.Amount(row.LowBalanceThreshold),
+					Critical:    domain.Amount(row.CriticalBalanceThreshold),
+				},
+				ForecastDivisor: int(row.ForecastDivisor),
+				Archived:        row.ArchivedAt.Valid,
 			}, nil
 		}
 	}

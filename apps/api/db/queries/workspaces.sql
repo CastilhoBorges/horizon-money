@@ -1,6 +1,12 @@
 -- name: CreateWorkspace :one
-insert into workspaces (user_id, name, currency, initial_balance, initial_balance_date)
-values (@user_id, @name, @currency, @initial_balance, @initial_balance_date)
+insert into workspaces (
+    user_id, name, currency, initial_balance, initial_balance_date,
+    comfortable_balance_threshold, low_balance_threshold, critical_balance_threshold
+)
+values (
+    @user_id, @name, @currency, @initial_balance, @initial_balance_date,
+    @comfortable_balance_threshold, @low_balance_threshold, @critical_balance_threshold
+)
 returning *;
 
 -- name: GetWorkspace :one
@@ -15,7 +21,10 @@ order by id;
 -- name: UpdateWorkspace :execrows
 update workspaces
 set name = @name, currency = @currency, initial_balance = @initial_balance,
-    initial_balance_date = @initial_balance_date, low_balance_threshold = @low_balance_threshold,
+    initial_balance_date = @initial_balance_date,
+    comfortable_balance_threshold = @comfortable_balance_threshold,
+    low_balance_threshold = @low_balance_threshold,
+    critical_balance_threshold = @critical_balance_threshold,
     forecast_divisor = @forecast_divisor, updated_at = now()
 where id = @id and user_id = @user_id;
 
