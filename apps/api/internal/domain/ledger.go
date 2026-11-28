@@ -51,17 +51,6 @@ func (t *Totals) sum(o Totals) {
 // net is what the movements do to the balance: income in, everything else out.
 func (t Totals) net() Amount { return t.Income - t.Expense - t.Daily - t.Saving - t.Card }
 
-// Status flags a day's end balance.
-type Status string
-
-// The day statuses (§4.9). A day is low when its balance is at least 0 and below the workspace's
-// low-balance threshold, so the default threshold of 0 never flags one.
-const (
-	StatusOK       Status = "ok"
-	StatusLow      Status = "low"
-	StatusNegative Status = "negative"
-)
-
 // Day is one row of the balance table.
 type Day struct {
 	Date         Date
@@ -83,10 +72,10 @@ type Ledger struct {
 	InitialBalance Amount
 	// DailyForecast is the daily value (DailyValue) applied to days after today.
 	DailyForecast Amount
-	// LowThreshold is the workspace's low-balance threshold.
-	LowThreshold Amount
-	Entries      []Entry
-	Transfers    []TransferLeg
+	// Scale rates each day's end balance.
+	Scale     BalanceScale
+	Entries   []Entry
+	Transfers []TransferLeg
 }
 
 // flows are what moves the balance on one date.
@@ -115,7 +104,7 @@ func (l Ledger) Days(from, to, today Date) []Day {
 		}
 		out = append(out, Day{
 			Date: d, Totals: f.totals, TransfersIn: f.in, TransfersOut: f.out, Forecast: forecast,
-			End: balance, IsWeekend: d.IsWeekend(), Status: l.status(balance),
+			End: balance, IsWeekend: d.IsWeekend(), Status: l.Scale.status(balance),
 		})
 	}
 	return out
@@ -167,17 +156,6 @@ func (l Ledger) forecastOn(d, today Date) Amount {
 // hasForecast reports whether d carries the forecast: it is after today and on or after D0.
 func (l Ledger) hasForecast(d, today Date) bool { return d.After(today) && !d.Before(l.Start) }
 
-func (l Ledger) status(balance Amount) Status {
-	switch {
-	case balance < 0:
-		return StatusNegative
-	case balance < l.LowThreshold:
-		return StatusLow
-	default:
-		return StatusOK
-	}
-}
-
 // NewLedger builds a workspace's ledger up to the date to from its stored records: the daily value of its
 // forecast categories, its one-offs dated from D0 through to, each series expanded over that range with
 // its occurrence edits, and its side of each transfer. Records of other workspaces are ignored, and a
@@ -191,7 +169,7 @@ func NewLedger(w Workspace, categories []ForecastCategory, movements []Movement,
 	if err != nil {
 		return Ledger{}, err
 	}
-	l := Ledger{Start: w.Start, InitialBalance: w.InitialBalance, DailyForecast: daily, LowThreshold: w.LowThreshold}
+	l := Ledger{Start: w.Start, InitialBalance: w.InitialBalance, DailyForecast: daily, Scale: w.Scale}
 
 	for _, m := range movements {
 		if m.WorkspaceID != w.ID {

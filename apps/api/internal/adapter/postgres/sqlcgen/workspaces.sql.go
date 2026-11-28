@@ -34,17 +34,26 @@ func (q *Queries) CreateForecastCategory(ctx context.Context, arg CreateForecast
 }
 
 const createWorkspace = `-- name: CreateWorkspace :one
-insert into workspaces (user_id, name, currency, initial_balance, initial_balance_date)
-values ($1, $2, $3, $4, $5)
-returning id, user_id, name, currency, initial_balance, initial_balance_date, low_balance_threshold, forecast_divisor, archived_at, created_at, updated_at
+insert into workspaces (
+    user_id, name, currency, initial_balance, initial_balance_date,
+    comfortable_balance_threshold, low_balance_threshold, critical_balance_threshold
+)
+values (
+    $1, $2, $3, $4, $5,
+    $6, $7, $8
+)
+returning id, user_id, name, currency, initial_balance, initial_balance_date, low_balance_threshold, forecast_divisor, archived_at, created_at, updated_at, comfortable_balance_threshold, critical_balance_threshold
 `
 
 type CreateWorkspaceParams struct {
-	UserID             pgtype.UUID
-	Name               string
-	Currency           string
-	InitialBalance     int64
-	InitialBalanceDate pgtype.Date
+	UserID                      pgtype.UUID
+	Name                        string
+	Currency                    string
+	InitialBalance              int64
+	InitialBalanceDate          pgtype.Date
+	ComfortableBalanceThreshold int64
+	LowBalanceThreshold         int64
+	CriticalBalanceThreshold    int64
 }
 
 func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams) (Workspace, error) {
@@ -54,6 +63,9 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		arg.Currency,
 		arg.InitialBalance,
 		arg.InitialBalanceDate,
+		arg.ComfortableBalanceThreshold,
+		arg.LowBalanceThreshold,
+		arg.CriticalBalanceThreshold,
 	)
 	var i Workspace
 	err := row.Scan(
@@ -68,6 +80,8 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ComfortableBalanceThreshold,
+		&i.CriticalBalanceThreshold,
 	)
 	return i, err
 }
@@ -106,7 +120,7 @@ func (q *Queries) DeleteWorkspace(ctx context.Context, arg DeleteWorkspaceParams
 }
 
 const getWorkspace = `-- name: GetWorkspace :one
-select id, user_id, name, currency, initial_balance, initial_balance_date, low_balance_threshold, forecast_divisor, archived_at, created_at, updated_at from workspaces
+select id, user_id, name, currency, initial_balance, initial_balance_date, low_balance_threshold, forecast_divisor, archived_at, created_at, updated_at, comfortable_balance_threshold, critical_balance_threshold from workspaces
 where id = $1 and user_id = $2
 `
 
@@ -130,6 +144,8 @@ func (q *Queries) GetWorkspace(ctx context.Context, arg GetWorkspaceParams) (Wor
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ComfortableBalanceThreshold,
+		&i.CriticalBalanceThreshold,
 	)
 	return i, err
 }
@@ -173,7 +189,7 @@ func (q *Queries) ListForecastCategories(ctx context.Context, arg ListForecastCa
 }
 
 const listWorkspaces = `-- name: ListWorkspaces :many
-select id, user_id, name, currency, initial_balance, initial_balance_date, low_balance_threshold, forecast_divisor, archived_at, created_at, updated_at from workspaces
+select id, user_id, name, currency, initial_balance, initial_balance_date, low_balance_threshold, forecast_divisor, archived_at, created_at, updated_at, comfortable_balance_threshold, critical_balance_threshold from workspaces
 where user_id = $1 and ($2::boolean or archived_at is null)
 order by id
 `
@@ -204,6 +220,8 @@ func (q *Queries) ListWorkspaces(ctx context.Context, arg ListWorkspacesParams) 
 			&i.ArchivedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ComfortableBalanceThreshold,
+			&i.CriticalBalanceThreshold,
 		); err != nil {
 			return nil, err
 		}
@@ -239,20 +257,25 @@ func (q *Queries) SetWorkspaceArchived(ctx context.Context, arg SetWorkspaceArch
 const updateWorkspace = `-- name: UpdateWorkspace :execrows
 update workspaces
 set name = $1, currency = $2, initial_balance = $3,
-    initial_balance_date = $4, low_balance_threshold = $5,
-    forecast_divisor = $6, updated_at = now()
-where id = $7 and user_id = $8
+    initial_balance_date = $4,
+    comfortable_balance_threshold = $5,
+    low_balance_threshold = $6,
+    critical_balance_threshold = $7,
+    forecast_divisor = $8, updated_at = now()
+where id = $9 and user_id = $10
 `
 
 type UpdateWorkspaceParams struct {
-	Name                string
-	Currency            string
-	InitialBalance      int64
-	InitialBalanceDate  pgtype.Date
-	LowBalanceThreshold int64
-	ForecastDivisor     int16
-	ID                  pgtype.UUID
-	UserID              pgtype.UUID
+	Name                        string
+	Currency                    string
+	InitialBalance              int64
+	InitialBalanceDate          pgtype.Date
+	ComfortableBalanceThreshold int64
+	LowBalanceThreshold         int64
+	CriticalBalanceThreshold    int64
+	ForecastDivisor             int16
+	ID                          pgtype.UUID
+	UserID                      pgtype.UUID
 }
 
 func (q *Queries) UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams) (int64, error) {
@@ -261,7 +284,9 @@ func (q *Queries) UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams
 		arg.Currency,
 		arg.InitialBalance,
 		arg.InitialBalanceDate,
+		arg.ComfortableBalanceThreshold,
 		arg.LowBalanceThreshold,
+		arg.CriticalBalanceThreshold,
 		arg.ForecastDivisor,
 		arg.ID,
 		arg.UserID,

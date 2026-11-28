@@ -101,15 +101,17 @@ type User struct {
 }
 
 type Workspace struct {
-	ID                  pgtype.UUID
-	UserID              pgtype.UUID
-	Name                string
-	Currency            string
-	InitialBalance      int64
-	InitialBalanceDate  pgtype.Date
-	LowBalanceThreshold int64
-	ForecastDivisor     int16
-	ArchivedAt          pgtype.Timestamptz
-	CreatedAt           pgtype.Timestamptz
-	UpdatedAt           pgtype.Timestamptz
+	ID                          pgtype.UUID
+	UserID                      pgtype.UUID
+	Name                        string
+	Currency                    string
+	InitialBalance              int64
+	InitialBalanceDate          pgtype.Date
+	LowBalanceThreshold         int64
+	ForecastDivisor             int16
+	ArchivedAt                  pgtype.Timestamptz
+	CreatedAt                   pgtype.Timestamptz
+	UpdatedAt                   pgtype.Timestamptz
+	ComfortableBalanceThreshold int64
+	CriticalBalanceThreshold    int64
 }

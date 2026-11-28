@@ -17,7 +17,8 @@ The pure business rules. The package does no I/O and never reads the wall clock 
 | `movement.go` | the five `MovementType` values |
 | `series.go` | `Series`, `Occurrence`, `Exception`: recurrence, installments, following splits, and `Validate` for rows read back |
 | `forecast.go` | `DailyValue`, the daily forecast |
-| `ledger.go` | `Ledger`, `Day` and `Status`: the day-by-day balance and the horizon; `NewLedger` builds a ledger from stored records |
+| `ledger.go` | `Ledger` and `Day`: the day-by-day balance and the horizon; `NewLedger` builds a ledger from stored records |
+| `balance_scale.go` | `BalanceScale`, `Status` and `DefaultBalanceScale`: the five statuses that rate a day's end balance (ADR-0016) |
 | `summary.go` | `Calculations`, `MonthSummary` and `YearSummary`: the four calculations and their labels |
 
 The `Clock` port lives in `internal/port/clock.go`. A use case asks it for the instant, and `domain.Today`
@@ -26,8 +27,8 @@ turns that instant into the user's calendar date.
 ## How a read works
 
 1. The use case loads one workspace and builds a `Ledger`:
-   - settings: D0 (`Start`), the initial balance, `DailyValue(categories, divisor)` and the low-balance
-     threshold;
+   - settings: D0 (`Start`), the initial balance, `DailyValue(categories, divisor)` and the balance
+     scale;
    - `Entries`: one-off movements plus each series expanded with `Series.Expand(from, to, exceptions)`;
    - `Transfers`: that workspace's legs, incoming or outgoing.
 2. It computes `today := domain.Today(clock.Now(), user.Timezone)`.

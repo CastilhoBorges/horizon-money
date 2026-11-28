@@ -54,7 +54,7 @@ func TestWorkspaces_CreateAppliesTheSeededDefaults(t *testing.T) {
 	}
 	want := domain.Workspace{
 		ID: created.ID, Name: "Main", Currency: brl(t), InitialBalance: 25000, Start: mustDate(t, "2026-11-01"),
-		LowThreshold: 0, ForecastDivisor: 30,
+		Scale: domain.BalanceScale{Comfortable: 200000, Low: 100000, Critical: -100000}, ForecastDivisor: 30,
 	}
 	if created.ID.IsZero() || got != want || created != want {
 		t.Errorf("Create = %+v and Get = %+v, want %+v", created, got, want)
@@ -69,7 +69,8 @@ func TestWorkspaces_UpdateAndArchive(t *testing.T) {
 	main := newWorkspace(t, repos, userID, "Main")
 	travel := newWorkspace(t, repos, userID, "Travel")
 
-	main.Name, main.LowThreshold, main.ForecastDivisor = "Everyday", 10000, 31
+	main.Name, main.ForecastDivisor = "Everyday", 31
+	main.Scale = domain.BalanceScale{Comfortable: 500000, Low: 200000, Critical: -50000}
 	main.InitialBalance, main.Start = 30000, mustDate(t, "2026-10-01")
 	if err := repos.Workspaces.Update(t.Context(), userID, main); err != nil {
 		t.Fatalf("Update error = %v", err)
@@ -88,6 +89,60 @@ func TestWorkspaces_UpdateAndArchive(t *testing.T) {
 	all, err := repos.Workspaces.List(t.Context(), userID, true)
 	if err != nil || !slices.Equal(names(all), []string{"Everyday", "Travel"}) || !all[1].Archived {
 		t.Errorf("List(all) = %+v, %v; want Everyday then an archived Travel", all, err)
+	}
+}
+
+func TestWorkspaces_AnOutOfOrderScaleIsRefused(t *testing.T) {
+	t.Parallel()
+
+	repos := newStore(t).Repositories()
+	userID := newUser(t, repos)
+	stored := newWorkspace(t, repos, userID, "Main")
+
+	broken := stored
+	broken.Scale.Low = broken.Scale.Comfortable + 1
+	if err := repos.Workspaces.Update(t.Context(), userID, broken); !errors.Is(err, domain.ErrBalanceScaleOutOfOrder) {
+		t.Errorf("Update(low line above the comfortable line) error = %v, want %v", err, domain.ErrBalanceScaleOutOfOrder)
+	}
+	if got, err := repos.Workspaces.Get(t.Context(), userID, stored.ID); err != nil || got != stored {
+		t.Errorf("Get after the refused Update = %+v, %v; want %+v", got, err, stored)
+	}
+}
+
+func TestWorkspaces_TheDatabaseIsTheSecondLock(t *testing.T) {
+	t.Parallel()
+
+	repos := newStore(t).Repositories()
+	userID := newUser(t, repos)
+	w := newWorkspace(t, repos, userID, "Main")
+	pool := sharedPool(t)
+
+	raw := map[string]struct {
+		sql  string
+		args []any
+	}{
+		"a workspace without a balance scale": {
+			sql: `insert into workspaces (user_id, name, currency, initial_balance, initial_balance_date)
+			      values ($1, 'Bare', 'BRL', 0, '2026-11-01')`,
+			args: []any{userID.String()},
+		},
+		"a critical line above zero": {
+			sql:  "update workspaces set critical_balance_threshold = 1 where id = $1",
+			args: []any{w.ID.String()},
+		},
+		"a low line below zero": {
+			sql:  "update workspaces set low_balance_threshold = -1 where id = $1",
+			args: []any{w.ID.String()},
+		},
+		"a comfortable line below the low line": {
+			sql:  "update workspaces set comfortable_balance_threshold = low_balance_threshold - 1 where id = $1",
+			args: []any{w.ID.String()},
+		},
+	}
+	for name, stmt := range raw {
+		if _, err := pool.Exec(t.Context(), stmt.sql, stmt.args...); err == nil {
+			t.Errorf("%s: statement succeeded, want the schema to refuse it", name)
+		}
 	}
 }
 

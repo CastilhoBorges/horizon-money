@@ -42,6 +42,12 @@ identifiers, API fields, MCP tool names and docs.
 | previsão de diário | `daily forecast` | Expected daily spending applied to future days |
 | divisor | `forecast_divisor` | Days (28–31) the monthly forecast is divided by |
 | horizonte de saldos | `horizon` | Day-by-day projected balance over several months |
+| escala do saldo | `balance scale` | A workspace's three lines that rate each day's end balance |
+| verde forte | `comfortable` | The day's balance is at or above the comfortable line |
+| verde claro | `ok` | The balance is between the low line and the comfortable line |
+| amarelo | `low` | The balance is between zero and the low line |
+| vermelho claro | `negative` | The balance is below zero, down to the critical line |
+| vermelho escuro | `critical` | The balance is below the critical line |
 | performance | `performance` | Income minus every outflow and the remaining forecast |
 | economizado | `savings rate` | Savings ÷ income |
 | custo de vida | `cost of living` | Expense + daily + card + remaining forecast |

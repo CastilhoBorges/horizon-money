@@ -16,8 +16,9 @@ One file per decision, never rewritten. A changed decision gets a new ADR that s
 | [0009](0009-superpowers-and-shared-agent-skills.md) | Superpowers workflow and agent skills shared by every agent | Accepted |
 | [0010](0010-built-in-oauth-authorization-server.md) | Built-in OAuth 2.1 authorization server for MCP | Accepted |
 | [0011](0011-account-pages-rendered-by-go.md) | Account pages rendered by the Go server | Accepted |
-| [0012](0012-domain-calculation-details.md) | Calculation details the domain spec leaves open | Accepted |
+| [0012](0012-domain-calculation-details.md) | Calculation details the domain spec leaves open | Accepted. Decision 1 is superseded by ADR-0016. |
 | [0013](0013-postgresql-19.md) | PostgreSQL 19 | Accepted |
 | [0014](0014-uuidv7-ids-and-per-user-ownership-keys.md) | UUIDv7 ids and per-user ownership keys | Accepted |
 | [0015](0015-integration-tests-on-a-shared-postgres.md) | Integration tests on a shared Postgres, not testcontainers | Accepted |
+| [0016](0016-balance-scale.md) | A five-level balance scale with preset lines per workspace | Accepted |
 <!-- index:end -->

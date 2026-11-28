@@ -1,7 +1,7 @@
 # ADR-0012: Calculation details the domain spec leaves open
 
 ## Status
-Accepted
+Accepted. Decision 1 is superseded by ADR-0016.
 
 ## Date
 2026-11-27
