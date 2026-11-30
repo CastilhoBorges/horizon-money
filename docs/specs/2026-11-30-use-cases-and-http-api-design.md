@@ -1,7 +1,7 @@
 # Use cases and HTTP API design (issue #9, with #32 and #33)
 
 - **Date:** 2026-11-30
-- **Status:** Draft
+- **Status:** Approved
 - **Closes:** #9, #32, #33 (one PR, by the maintainer's choice)
 - **Builds on:** `2026-11-27-product-and-backend-design.md` (§4, §6.1, §6.5, §6.8, §6.10),
   `2026-11-27-persistence-design.md`, `2026-11-28-balance-scale-design.md`, ADR-0003, ADR-0005,

@@ -43,6 +43,7 @@ var codeStatus = map[string]int{
 	domain.ErrInvalidID.Code:     http.StatusBadRequest,
 	domain.ErrInvalidDate.Code:   http.StatusBadRequest,
 	domain.ErrInvalidMonth.Code:  http.StatusBadRequest,
+	domain.ErrInvalidYear.Code:   http.StatusBadRequest,
 	domain.ErrInvalidAmount.Code: http.StatusBadRequest,
 
 	domain.ErrWorkspaceNotFound.Code: http.StatusNotFound,

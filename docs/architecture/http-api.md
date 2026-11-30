@@ -49,6 +49,12 @@ them. The design is `docs/specs/2026-11-30-use-cases-and-http-api-design.md`; th
 
 `/healthz`, `/api/openapi.json` and `/api/docs` need no caller.
 
+**Read views.** They build the workspace's ledger once per request (`Views.loadLedger`) and never return a
+day before D0. A `type` filter keeps only that type's total in each row, and the end balances stay
+whole. In the day detail it also filters the movement lines, while transfers always show. A summary
+with no income has `savings_rate` and `savings_band` as `null`, and `average_daily` is `null` while no
+day has elapsed.
+
 **Series.** An occurrence of a series is addressed by the movement id **and** the date the series
 produced (`occurrence`). The movement list returns both on every line. `PATCH` and `DELETE` on a series
 need `?occurrence=YYYY-MM-DD&scope=this|following|all`. `domain.SeriesGroup` plans the change and the

@@ -218,6 +218,7 @@ func TestMovements_ListFiltersAndPages(t *testing.T) {
 	}
 
 	c.refused(http.MethodGet, base+"?from=2026-11-30&to=2026-11-01", nil, 422, "range.end_before_start")
+	c.refused(http.MethodGet, base+"?from=2026-11-01&to=2026-11-30&type=gift", nil, 422, "movement.type_unknown")
 	c.refused(http.MethodGet, base+"?from=2026-11-01&to=2026-11-30&limit=201", nil, 422, "page.limit_out_of_range")
 	c.refused(http.MethodGet, base+"?from=2026-11-01", nil, 400, "request.invalid")
 }

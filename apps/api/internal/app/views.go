@@ -42,6 +42,9 @@ func (s *Views) movements(ctx context.Context, r port.Repositories, userID domai
 	if err != nil {
 		return LinesPage{}, err
 	}
+	if err := q.Type.ValidateFilter(); err != nil {
+		return LinesPage{}, err
+	}
 	if q.To.Before(q.From) {
 		return LinesPage{}, domain.ErrRangeEndBeforeStart
 	}

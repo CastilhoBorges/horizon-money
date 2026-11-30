@@ -61,3 +61,21 @@ func MovementLines(movements []Movement, edits map[ID][]OccurrenceEdit, from, to
 	})
 	return out, nil
 }
+
+// TotalsByTag sums the lines per tag: a line with several tags counts under each of them. Lines with no tag
+// are summed apart. Tags no line uses are not in the map.
+func TotalsByTag(lines []MovementLine) (byTag map[ID]Totals, untagged Totals) {
+	byTag = make(map[ID]Totals)
+	for _, l := range lines {
+		if len(l.TagIDs) == 0 {
+			untagged.add(l.Type, l.Amount)
+			continue
+		}
+		for _, id := range l.TagIDs {
+			t := byTag[id]
+			t.add(l.Type, l.Amount)
+			byTag[id] = t
+		}
+	}
+	return byTag, untagged
+}

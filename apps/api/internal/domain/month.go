@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"strconv"
+	"time"
+)
 
 // Month is a calendar month, the unit of the monthly view.
 type Month struct {
@@ -56,3 +59,20 @@ func monthsBetween(a, b Month) int { return (b.year-a.year)*12 + int(b.month) - 
 
 // String formats the month as "YYYY-MM".
 func (m Month) String() string { return m.First().t.Format(monthLayout) }
+
+// ParseYear reads exactly four digits, "YYYY", for a year from 0001 to 9999.
+func ParseYear(s string) (int, error) {
+	if len(s) != 4 {
+		return 0, ErrInvalidYear
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return 0, ErrInvalidYear
+		}
+	}
+	year, err := strconv.Atoi(s)
+	if err != nil || year < minYear || year > maxYear {
+		return 0, ErrInvalidYear
+	}
+	return year, nil
+}

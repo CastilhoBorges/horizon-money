@@ -41,6 +41,7 @@ var (
 var (
 	ErrInvalidDate  = newError("date.invalid")
 	ErrInvalidMonth = newError("month.invalid")
+	ErrInvalidYear  = newError("year.invalid")
 )
 
 // Movements and series.

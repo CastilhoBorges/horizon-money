@@ -149,6 +149,7 @@ var statuses = map[string]int{
 	codeDateInvalid:                             400,
 	"id.invalid":                                400,
 	"month.invalid":                             400,
+	"year.invalid":                              400,
 	"movement.not_found":                        404,
 	"tag.not_found":                             404,
 	"transfer.not_found":                        404,

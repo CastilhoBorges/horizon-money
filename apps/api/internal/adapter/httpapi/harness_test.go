@@ -39,9 +39,9 @@ func TestMain(m *testing.M) {
 // now is the instant every integration test runs at: Sunday 2026-11-15, noon in São Paulo.
 var now = time.Date(2026, time.November, 15, 15, 0, 0, 0, time.UTC)
 
-type fixedClock struct{}
+type fixedClock struct{ at time.Time }
 
-func (fixedClock) Now() time.Time { return now }
+func (c fixedClock) Now() time.Time { return c.at }
 
 // tokenAuth is the test authenticator: the bearer token is the user id. Production never wires it.
 type tokenAuth struct{}
@@ -60,6 +60,12 @@ type client struct {
 
 func newClient(t *testing.T) *client {
 	t.Helper()
+	return newClientAt(t, now)
+}
+
+// newClientAt is a client of an API whose clock stands at the given instant.
+func newClientAt(t *testing.T, at time.Time) *client {
+	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
 	store := postgres.NewStore(shared.Pool(t), logger)
 	suffix := make([]byte, 6)
@@ -70,7 +76,7 @@ func newClient(t *testing.T) *client {
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
-	router := httpapi.NewRouter(httpapi.Deps{Logger: logger, Auth: tokenAuth{}, App: app.New(store, fixedClock{}, logger)})
+	router := httpapi.NewRouter(httpapi.Deps{Logger: logger, Auth: tokenAuth{}, App: app.New(store, fixedClock{at: at}, logger)})
 	return &client{t: t, router: router, repos: store.Repositories(), userID: u.ID}
 }
 

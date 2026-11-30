@@ -74,6 +74,7 @@ func newAPI(mux *http.ServeMux, d Deps) huma.API {
 	registerTags(api, d.App.Tags)
 	registerCheckedDays(api, d.App.CheckedDays)
 	registerTransfers(api, d.App.Transfers)
+	registerViews(api, d.App.Views)
 	return api
 }
 

@@ -50,6 +50,32 @@ func (t *Totals) sum(o Totals) {
 	t.Card += o.Card
 }
 
+// Only keeps the total of one movement type and zeroes the rest. An empty type keeps every total.
+func (t Totals) Only(kind MovementType) Totals {
+	if kind == "" {
+		return t
+	}
+	var out Totals
+	out.add(kind, t.of(kind))
+	return out
+}
+
+func (t Totals) of(kind MovementType) Amount {
+	switch kind {
+	case TypeIncome:
+		return t.Income
+	case TypeExpense:
+		return t.Expense
+	case TypeDaily:
+		return t.Daily
+	case TypeSaving:
+		return t.Saving
+	case TypeCard:
+		return t.Card
+	}
+	return 0
+}
+
 // net is what the movements do to the balance: income in, everything else out.
 func (t Totals) net() Amount { return t.Income - t.Expense - t.Daily - t.Saving - t.Card }
 
@@ -186,11 +212,8 @@ func NewLedger(w Workspace, categories []ForecastCategory, movements []Movement,
 		if !inRange(t.Date, w.Start, to) {
 			continue
 		}
-		switch w.ID {
-		case t.FromWorkspaceID:
-			l.Transfers = append(l.Transfers, TransferLeg{Date: t.Date, Amount: t.AmountSent})
-		case t.ToWorkspaceID:
-			l.Transfers = append(l.Transfers, TransferLeg{Date: t.Date, Amount: t.AmountReceived, Incoming: true})
+		if leg, _, ok := t.Leg(w.ID); ok {
+			l.Transfers = append(l.Transfers, leg)
 		}
 	}
 	return l, nil
@@ -205,4 +228,16 @@ func exceptionsOf(edits []OccurrenceEdit) map[Date]Exception {
 		out[e.Original] = e.Exception
 	}
 	return out
+}
+
+// Leg is the side of the transfer that the workspace sees, in its currency, with the id of the workspace on
+// the other side. It is false when the workspace is not part of the transfer.
+func (t Transfer) Leg(workspaceID ID) (leg TransferLeg, other ID, ok bool) {
+	switch workspaceID {
+	case t.FromWorkspaceID:
+		return TransferLeg{Date: t.Date, Amount: t.AmountSent}, t.ToWorkspaceID, true
+	case t.ToWorkspaceID:
+		return TransferLeg{Date: t.Date, Amount: t.AmountReceived, Incoming: true}, t.FromWorkspaceID, true
+	}
+	return TransferLeg{}, ID{}, false
 }

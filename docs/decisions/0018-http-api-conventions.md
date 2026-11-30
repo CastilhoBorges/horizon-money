@@ -18,8 +18,8 @@ It left the status of each code, where amounts are parsed, and pagination to the
   errors are rewritten into the same shape, and a request that breaks the schema is a 400
   `request.invalid`.
 - **Statuses by code**, in one table in `internal/adapter/httpapi/problem.go`:
-  - 400: input that does not parse (`id.invalid`, `date.invalid`, `month.invalid`, `amount.invalid`,
-    `request.invalid`);
+  - 400: input that does not parse (`id.invalid`, `date.invalid`, `month.invalid`, `year.invalid`,
+    `amount.invalid`, `request.invalid`);
   - 401: `auth.unauthenticated` (ADR-0017);
   - 404: `<entity>.not_found`, for a record that is missing or another user's;
   - 409: conflicts with stored data (`tag.name_taken`, `user.email_taken`, `workspace.has_transfers`,
@@ -53,4 +53,4 @@ It left the status of each code, where amounts are parsed, and pagination to the
 - The MCP door maps the same codes to actionable messages instead of statuses.
 - Huma's `NewError` is replaced once per process (`useProblems`), so every Huma API in the binary writes
   problems.
-- The year path segment and any future parse use the same 400 rule.
+- Any future parse error joins the 400 row.

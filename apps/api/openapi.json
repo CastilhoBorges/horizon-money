@@ -39,6 +39,101 @@
         },
         "type": "object"
       },
+      "CalculationsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "average_daily": {
+            "description": "Daily spending per elapsed day; null when no day has elapsed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "card": {
+            "type": "string"
+          },
+          "cost_label": {
+            "description": "within_income or above_income.",
+            "type": "string"
+          },
+          "cost_of_living": {
+            "type": "string"
+          },
+          "daily": {
+            "type": "string"
+          },
+          "elapsed_days": {
+            "description": "The days average_daily divides by.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "forecast_days": {
+            "description": "The days after today that carry the forecast.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "forecast_remaining": {
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
+          "performance": {
+            "description": "Income minus every cost and the remaining forecast.",
+            "type": "string"
+          },
+          "performance_label": {
+            "description": "money_left or short.",
+            "type": "string"
+          },
+          "saving": {
+            "type": "string"
+          },
+          "savings_band": {
+            "description": "below, within or above the caller's target band; null when there is no rate.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "savings_rate": {
+            "description": "Savings as a percent of income, such as 27.14; null when there is no income.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transfers_in": {
+            "type": "string"
+          },
+          "transfers_out": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card",
+          "transfers_in",
+          "transfers_out",
+          "forecast_days",
+          "forecast_remaining",
+          "elapsed_days",
+          "performance",
+          "performance_label",
+          "savings_rate",
+          "savings_band",
+          "cost_of_living",
+          "cost_label",
+          "average_daily"
+        ],
+        "type": "object"
+      },
       "CategoryBody": {
         "additionalProperties": false,
         "properties": {
@@ -205,6 +300,160 @@
         ],
         "type": "object"
       },
+      "DayBody": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "checked": {
+            "description": "Whether the day was marked as reviewed.",
+            "type": "boolean"
+          },
+          "daily": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "end_balance": {
+            "type": "string"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "forecast": {
+            "description": "The daily forecast, which counts on days after today only.",
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
+          "is_weekend": {
+            "type": "boolean"
+          },
+          "saving": {
+            "type": "string"
+          },
+          "status": {
+            "description": "comfortable, ok, low, negative or critical, on the workspace's balance scale.",
+            "type": "string"
+          },
+          "transfers_in": {
+            "type": "string"
+          },
+          "transfers_out": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card",
+          "transfers_in",
+          "transfers_out",
+          "forecast",
+          "end_balance",
+          "is_weekend",
+          "status",
+          "checked"
+        ],
+        "type": "object"
+      },
+      "DayDetailOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/DayBody"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/LineBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/DayTransferBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "day",
+          "movements",
+          "transfers"
+        ],
+        "type": "object"
+      },
+      "DayTransferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "In this workspace's currency.",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "description": "in when the money arrives in this workspace, out when it leaves.",
+            "type": "string"
+          },
+          "other_workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "transfer_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transfer_id",
+          "direction",
+          "amount",
+          "other_workspace_id",
+          "description"
+        ],
+        "type": "object"
+      },
+      "DaysOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "days"
+        ],
+        "type": "object"
+      },
       "ForecastBody": {
         "additionalProperties": false,
         "properties": {
@@ -352,6 +601,38 @@
         },
         "required": [
           "workspaces"
+        ],
+        "type": "object"
+      },
+      "MonthSummaryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_forecast": {
+            "description": "The daily value of the forecast, to compare with average_daily.",
+            "type": "string"
+          },
+          "month": {
+            "examples": [
+              "2026-11"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "daily_forecast"
+        ],
+        "type": "object"
+      },
+      "MonthSummaryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency"
         ],
         "type": "object"
       },
@@ -564,6 +845,86 @@
         ],
         "type": "object"
       },
+      "TagSummaryRow": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tag_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag_id",
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "TagTotalsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "daily": {
+            "type": "string"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
+          "saving": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card"
+        ],
+        "type": "object"
+      },
+      "TagsSummaryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "tags": {
+            "description": "The tags with a movement in the month, by name. A movement with several tags counts under each.",
+            "items": {
+              "$ref": "#/components/schemas/TagSummaryRow"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "untagged": {
+            "$ref": "#/components/schemas/TagTotalsBody"
+          }
+        },
+        "required": [
+          "currency",
+          "month",
+          "tags",
+          "untagged"
+        ],
+        "type": "object"
+      },
       "TransferBody": {
         "additionalProperties": false,
         "properties": {
@@ -733,6 +1094,39 @@
           "forecast_divisor",
           "balance_scale",
           "archived"
+        ],
+        "type": "object"
+      },
+      "YearSummaryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "months": {
+            "description": "The 12 months; future months are projections that include the forecast.",
+            "items": {
+              "$ref": "#/components/schemas/MonthSummaryBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CalculationsBody",
+            "description": "The year's calculations, computed from the sums of its months."
+          },
+          "year": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "year",
+          "months",
+          "totals"
         ],
         "type": "object"
       }
@@ -1376,6 +1770,146 @@
         ]
       }
     },
+    "/api/v1/workspaces/{id}/days": {
+      "get": {
+        "operationId": "get-month-table",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The month, YYYY-MM.",
+            "explode": false,
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "The month, YYYY-MM.",
+              "examples": [
+                "2026-11"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Keep only this movement type's total in each row; the end balances stay the full balance.",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Keep only this movement type's total in each row; the end balances stay the full balance.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The balance table of a month",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/days/{date}": {
+      "get": {
+        "operationId": "get-day",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The day, YYYY-MM-DD.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "The day, YYYY-MM-DD.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this movement type, in the row's totals and the movement lines.",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Only this movement type, in the row's totals and the movement lines.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayDetailOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The detail of a day",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
     "/api/v1/workspaces/{id}/days/{date}/check": {
       "delete": {
         "operationId": "uncheck-day",
@@ -1580,6 +2114,137 @@
         ]
       }
     },
+    "/api/v1/workspaces/{id}/horizon": {
+      "get": {
+        "operationId": "get-horizon",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The first month, YYYY-MM; the current month when left out.",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "description": "The first month, YYYY-MM; the current month when left out.",
+              "examples": [
+                "2026-11"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many months, 1–12; 3 when left out (domain.DefaultHorizonMonths, pinned by a test).",
+            "explode": false,
+            "in": "query",
+            "name": "months",
+            "schema": {
+              "default": 3,
+              "description": "How many months, 1–12; 3 when left out (domain.DefaultHorizonMonths, pinned by a test).",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The balance table over the coming months",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/months/{month}": {
+      "get": {
+        "operationId": "get-month-summary",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The month, YYYY-MM.",
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "The month, YYYY-MM.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthSummaryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The summary of a month",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
     "/api/v1/workspaces/{id}/movements": {
       "get": {
         "operationId": "list-movements",
@@ -1751,6 +2416,126 @@
         "summary": "Log a movement or a series",
         "tags": [
           "Movements"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/tags-summary": {
+      "get": {
+        "operationId": "get-tags-summary",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The month, YYYY-MM.",
+            "explode": false,
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "The month, YYYY-MM.",
+              "examples": [
+                "2026-11"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsSummaryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The totals of a month per tag",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/years/{year}": {
+      "get": {
+        "operationId": "get-year-summary",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The year, YYYY.",
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "description": "The year, YYYY.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearSummaryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The summary of a year",
+        "tags": [
+          "Views"
         ]
       }
     }
