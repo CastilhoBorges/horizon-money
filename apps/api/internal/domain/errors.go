@@ -65,6 +65,7 @@ var (
 	ErrTagColorUnknown           = newError("tag.color_unknown")
 	ErrTransferSameWorkspace     = newError("transfer.same_workspace")
 	ErrTransferAmountNotPositive = newError("transfer.amount_not_positive")
+	ErrTransferReceivedRequired  = newError("transfer.amount_received_required")
 )
 
 // Forecast and views.

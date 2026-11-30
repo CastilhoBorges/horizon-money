@@ -106,6 +106,70 @@
         ],
         "type": "object"
       },
+      "CreateTagInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "examples": [
+              "blue"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique per user, ignoring case.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "CreateTransferInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_received": {
+            "description": "In the destination workspace's currency; optional when both share a currency, then it equals amount_sent.",
+            "examples": [
+              "90.00"
+            ],
+            "type": "string"
+          },
+          "amount_sent": {
+            "description": "In the source workspace's currency.",
+            "examples": [
+              "500.00"
+            ],
+            "type": "string"
+          },
+          "date": {
+            "description": "YYYY-MM-DD; not before either workspace's start date.",
+            "examples": [
+              "2026-11-20"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "from_workspace_id": {
+            "description": "A workspace of the caller.",
+            "type": "string"
+          },
+          "to_workspace_id": {
+            "description": "Another workspace of the caller.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_workspace_id",
+          "to_workspace_id",
+          "amount_sent",
+          "date"
+        ],
+        "type": "object"
+      },
       "CreateWorkspaceInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -251,6 +315,25 @@
         "required": [
           "currency",
           "movements"
+        ],
+        "type": "object"
+      },
+      "ListTagsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "tags": {
+            "description": "Sorted by name, ignoring case.",
+            "items": {
+              "$ref": "#/components/schemas/TagBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "tags"
         ],
         "type": "object"
       },
@@ -453,6 +536,93 @@
         },
         "required": [
           "categories"
+        ],
+        "type": "object"
+      },
+      "TagBody": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "description": "One of gray, blue, yellow, green, red, purple, pink, brown.",
+            "examples": [
+              "blue"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "TransferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_received": {
+            "description": "In the destination workspace's currency.",
+            "examples": [
+              "90.00"
+            ],
+            "type": "string"
+          },
+          "amount_sent": {
+            "description": "In the source workspace's currency.",
+            "examples": [
+              "500.00"
+            ],
+            "type": "string"
+          },
+          "currency_received": {
+            "examples": [
+              "USD"
+            ],
+            "type": "string"
+          },
+          "currency_sent": {
+            "examples": [
+              "BRL"
+            ],
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "from_workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to_workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "from_workspace_id",
+          "to_workspace_id",
+          "amount_sent",
+          "currency_sent",
+          "amount_received",
+          "currency_received",
+          "date",
+          "description"
         ],
         "type": "object"
       },
@@ -758,6 +928,219 @@
         ]
       }
     },
+    "/api/v1/tags": {
+      "get": {
+        "operationId": "list-tags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTagsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List tags",
+        "tags": [
+          "Tags"
+        ]
+      },
+      "post": {
+        "operationId": "create-tag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a tag",
+        "tags": [
+          "Tags"
+        ]
+      }
+    },
+    "/api/v1/transfers": {
+      "post": {
+        "operationId": "create-transfer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransferInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a transfer between two workspaces",
+        "tags": [
+          "Transfers"
+        ]
+      }
+    },
+    "/api/v1/transfers/{id}": {
+      "delete": {
+        "operationId": "delete-transfer",
+        "parameters": [
+          {
+            "description": "The transfer id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The transfer id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a transfer",
+        "tags": [
+          "Transfers"
+        ]
+      },
+      "get": {
+        "operationId": "get-transfer",
+        "parameters": [
+          {
+            "description": "The transfer id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The transfer id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a transfer",
+        "tags": [
+          "Transfers"
+        ]
+      }
+    },
     "/api/v1/workspaces": {
       "get": {
         "operationId": "list-workspaces",
@@ -988,6 +1371,106 @@
           }
         ],
         "summary": "Change a workspace",
+        "tags": [
+          "Workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/days/{date}/check": {
+      "delete": {
+        "operationId": "uncheck-day",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The day, YYYY-MM-DD.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "The day, YYYY-MM-DD.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Clear a day's checked mark",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "put": {
+        "operationId": "check-day",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The day, YYYY-MM-DD.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "The day, YYYY-MM-DD.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a day as checked",
         "tags": [
           "Workspaces"
         ]

@@ -166,6 +166,8 @@ const (
 	keyName     = "name"
 	keyCurrency = "currency"
 
+	keyDate               = "date"
+	keyDesc               = "description"
 	keyInitialBalance     = "initial_balance"
 	keyInitialBalanceDate = "initial_balance_date"
 	keyCategories         = "categories"

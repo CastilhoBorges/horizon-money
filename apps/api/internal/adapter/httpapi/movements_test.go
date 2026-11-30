@@ -15,8 +15,6 @@ import (
 const (
 	keyAmount    = "amount"
 	keyFrequency = "frequency"
-	keyDate      = "date"
-	keyDesc      = "description"
 	expense      = "expense"
 	keyType      = "type"
 	installments = "installments"
@@ -164,7 +162,7 @@ func TestMovements_RefuseBadInput(t *testing.T) {
 		{name: "end before start", body: valid(func(b object) { b["repetition"] = object{keyFrequency: "weekly", "end_date": "2026-11-01"} }), status: 422, code: "series.end_before_start"},
 		{name: "another user's tag", body: valid(func(b object) { b["tag_ids"] = []string{foreignTag} }), status: 404, code: "tag.not_found"},
 		{name: "malformed tag id", body: valid(func(b object) { b["tag_ids"] = []string{"x"} }), status: 400, code: "id.invalid"},
-		{name: "bad date", body: valid(func(b object) { b[keyDate] = "3/11/2026" }), status: 400, code: "date.invalid"},
+		{name: "bad date", body: valid(func(b object) { b[keyDate] = "3/11/2026" }), status: 400, code: codeDateInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

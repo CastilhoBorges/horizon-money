@@ -139,11 +139,14 @@ func TestOpenAPIIsServedWithoutACaller(t *testing.T) {
 	}
 }
 
+// codeDateInvalid is the code of a date that does not parse, which many tests expect.
+const codeDateInvalid = "date.invalid"
+
 // statuses pins the HTTP status of every domain error code (spec §6). A new code fails this test until
 // it is classified here.
 var statuses = map[string]int{
 	"amount.invalid":                            400,
-	"date.invalid":                              400,
+	codeDateInvalid:                             400,
 	"id.invalid":                                400,
 	"month.invalid":                             400,
 	"movement.not_found":                        404,
@@ -182,6 +185,7 @@ var statuses = map[string]int{
 	"tag.name_length":                           422,
 	"text.invalid":                              422,
 	"transfer.amount_not_positive":              422,
+	"transfer.amount_received_required":         422,
 	"transfer.before_start_date":                422,
 	"transfer.same_workspace":                   422,
 	"workspace.balance_thresholds_out_of_order": 422,

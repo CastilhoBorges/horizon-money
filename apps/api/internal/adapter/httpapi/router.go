@@ -71,6 +71,9 @@ func newAPI(mux *http.ServeMux, d Deps) huma.API {
 	api.UseMiddleware(authenticate(api, d.Auth))
 	registerWorkspaces(api, d.App.Workspaces)
 	registerMovements(api, d.App.Movements, d.App.Views)
+	registerTags(api, d.App.Tags)
+	registerCheckedDays(api, d.App.CheckedDays)
+	registerTransfers(api, d.App.Transfers)
 	return api
 }
 

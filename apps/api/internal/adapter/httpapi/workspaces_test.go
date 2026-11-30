@@ -76,7 +76,7 @@ func TestWorkspaces_RefuseBadInput(t *testing.T) {
 		{name: "unknown currency", body: valid(func(b object) { b["currency"] = "XYZ" }), status: 422, code: "currency.unknown"},
 		{name: "amount with a comma", body: valid(func(b object) { b[keyInitialBalance] = "250,00" }), status: 400, code: "amount.invalid"},
 		{name: "too many decimals", body: valid(func(b object) { b[keyInitialBalance] = "250.001" }), status: 422, code: "amount.too_many_decimals"},
-		{name: "bad date", body: valid(func(b object) { b[keyInitialBalanceDate] = "01/11/2026" }), status: 400, code: "date.invalid"},
+		{name: "bad date", body: valid(func(b object) { b[keyInitialBalanceDate] = "01/11/2026" }), status: 400, code: codeDateInvalid},
 		{name: "missing name", body: valid(func(b object) { delete(b, "name") }), status: 400, code: "request.invalid"},
 		{name: "NUL in the name", body: valid(func(b object) { b["name"] = "a\u0000b" }), status: 422, code: "text.invalid"},
 	}
