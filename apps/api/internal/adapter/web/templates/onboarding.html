@@ -17,7 +17,7 @@
   </div>
   <div class="field">
     <label for="balance">{{t .L "field.balance"}}</label>
-    <input id="balance" name="balance" required inputmode="decimal" placeholder="{{t .L "field.balance_placeholder"}}" value="{{index .Form "balance"}}" aria-describedby="balance-hint{{if .Field "balance"}} balance-error{{end}}"{{if .Field "balance"}} aria-invalid="true"{{end}}>
+    <input id="balance" name="balance" required inputmode="numeric" autocomplete="off" data-money data-currency="currency" placeholder="{{t .L "field.balance_placeholder"}}" value="{{index .Form "balance"}}" aria-describedby="balance-hint{{if .Field "balance"}} balance-error{{end}}"{{if .Field "balance"}} aria-invalid="true"{{end}}>
     <p class="hint" id="balance-hint">{{t .L "field.balance_hint"}}</p>
     {{template "field-error" .FieldError "balance"}}
   </div>
