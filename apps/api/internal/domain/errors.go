@@ -8,64 +8,99 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Code }
 
+// registry holds every error code, in declaration order, so the doors can check they handle them all.
+var registry []*Error
+
+// newError declares an error code.
+func newError(code string) *Error {
+	e := &Error{Code: code}
+	registry = append(registry, e)
+	return e
+}
+
+// Errors lists every error code the domain declares.
+func Errors() []*Error { return append([]*Error(nil), registry...) }
+
 // Currencies and amounts.
 var (
-	ErrUnknownCurrency = &Error{Code: "currency.unknown"}
-	ErrInvalidAmount   = &Error{Code: "amount.invalid"}
-	ErrTooManyDecimals = &Error{Code: "amount.too_many_decimals"}
-	ErrAmountTooLarge  = &Error{Code: "amount.too_large"}
+	ErrUnknownCurrency = newError("currency.unknown")
+	ErrInvalidAmount   = newError("amount.invalid")
+	ErrTooManyDecimals = newError("amount.too_many_decimals")
+	ErrAmountTooLarge  = newError("amount.too_large")
 )
 
 // Ids and text.
 var (
-	ErrInvalidID = &Error{Code: "id.invalid"}
+	ErrInvalidID = newError("id.invalid")
 	// ErrInvalidText is text Postgres cannot store: invalid UTF-8 or a NUL character.
-	ErrInvalidText        = &Error{Code: "text.invalid"}
-	ErrDescriptionTooLong = &Error{Code: "description.too_long"}
+	ErrInvalidText        = newError("text.invalid")
+	ErrDescriptionTooLong = newError("description.too_long")
 )
 
 // Dates and months.
 var (
-	ErrInvalidDate  = &Error{Code: "date.invalid"}
-	ErrInvalidMonth = &Error{Code: "month.invalid"}
+	ErrInvalidDate  = newError("date.invalid")
+	ErrInvalidMonth = newError("month.invalid")
 )
 
 // Movements and series.
 var (
-	ErrAmountNotPositive       = &Error{Code: "movement.amount_not_positive"}
-	ErrUnknownMovementType     = &Error{Code: "movement.type_unknown"}
-	ErrUnknownFrequency        = &Error{Code: "series.frequency_unknown"}
-	ErrEndBeforeStart          = &Error{Code: "series.end_before_start"}
-	ErrInstallmentsOutOfRange  = &Error{Code: "series.installments_out_of_range"}
-	ErrInstallmentPartTooSmall = &Error{Code: "series.installment_part_too_small"}
-	ErrNotAnOccurrence         = &Error{Code: "series.not_an_occurrence"}
-	ErrSplitAtFirstOccurrence  = &Error{Code: "series.split_at_first_occurrence"}
-	ErrInvalidSeries           = &Error{Code: "series.invalid"}
-	ErrUnknownScope            = &Error{Code: "series.scope_unknown"}
-	ErrTypeChangeNeedsScope    = &Error{Code: "series.type_change_needs_scope"}
+	ErrAmountNotPositive       = newError("movement.amount_not_positive")
+	ErrUnknownMovementType     = newError("movement.type_unknown")
+	ErrUnknownFrequency        = newError("series.frequency_unknown")
+	ErrEndBeforeStart          = newError("series.end_before_start")
+	ErrInstallmentsOutOfRange  = newError("series.installments_out_of_range")
+	ErrInstallmentPartTooSmall = newError("series.installment_part_too_small")
+	ErrNotAnOccurrence         = newError("series.not_an_occurrence")
+	ErrSplitAtFirstOccurrence  = newError("series.split_at_first_occurrence")
+	ErrInvalidSeries           = newError("series.invalid")
+	ErrUnknownScope            = newError("series.scope_unknown")
+	ErrTypeChangeNeedsScope    = newError("series.type_change_needs_scope")
 )
 
 // Workspaces, tags and transfers.
 var (
-	ErrWorkspaceNameEmpty        = &Error{Code: "workspace.name_empty"}
-	ErrTagNameLength             = &Error{Code: "tag.name_length"}
-	ErrTagColorUnknown           = &Error{Code: "tag.color_unknown"}
-	ErrTransferSameWorkspace     = &Error{Code: "transfer.same_workspace"}
-	ErrTransferAmountNotPositive = &Error{Code: "transfer.amount_not_positive"}
+	ErrWorkspaceNameEmpty        = newError("workspace.name_empty")
+	ErrTagNameLength             = newError("tag.name_length")
+	ErrTagColorUnknown           = newError("tag.color_unknown")
+	ErrTransferSameWorkspace     = newError("transfer.same_workspace")
+	ErrTransferAmountNotPositive = newError("transfer.amount_not_positive")
 )
 
 // Forecast and views.
 var (
-	ErrForecastDivisorOutOfRange = &Error{Code: "workspace.forecast_divisor_out_of_range"}
-	ErrBalanceScaleOutOfOrder    = &Error{Code: "workspace.balance_thresholds_out_of_order"}
-	ErrForecastAmountNotPositive = &Error{Code: "forecast.amount_not_positive"}
-	ErrForecastNameEmpty         = &Error{Code: "forecast.name_empty"}
-	ErrHorizonOutOfRange         = &Error{Code: "horizon.months_out_of_range"}
+	ErrForecastDivisorOutOfRange = newError("workspace.forecast_divisor_out_of_range")
+	ErrBalanceScaleOutOfOrder    = newError("workspace.balance_thresholds_out_of_order")
+	ErrForecastAmountNotPositive = newError("forecast.amount_not_positive")
+	ErrForecastNameEmpty         = newError("forecast.name_empty")
+	ErrHorizonOutOfRange         = newError("horizon.months_out_of_range")
+)
+
+// Records that are missing or belong to another user; the two are never told apart.
+var (
+	ErrWorkspaceNotFound = newError("workspace.not_found")
+	ErrMovementNotFound  = newError("movement.not_found")
+	ErrTransferNotFound  = newError("transfer.not_found")
+	ErrTagNotFound       = newError("tag.not_found")
+)
+
+// Rules about a workspace's start date (D0) and its stored data.
+var (
+	ErrMovementBeforeStart = newError("movement.before_start_date")
+	ErrTransferBeforeStart = newError("transfer.before_start_date")
+	ErrDayBeforeStart      = newError("day.before_start_date")
+	ErrDataBeforeStart     = newError("workspace.data_before_start_date")
+	ErrCurrencyFrozen      = newError("workspace.currency_frozen")
+)
+
+// Lists.
+var (
+	ErrPageLimitOutOfRange = newError("page.limit_out_of_range")
 )
 
 // Uniqueness and ownership rules the database enforces as a second lock.
 var (
-	ErrEmailTaken            = &Error{Code: "user.email_taken"}
-	ErrWorkspaceHasTransfers = &Error{Code: "workspace.has_transfers"}
-	ErrTagNameTaken          = &Error{Code: "tag.name_taken"}
+	ErrEmailTaken            = newError("user.email_taken")
+	ErrWorkspaceHasTransfers = newError("workspace.has_transfers")
+	ErrTagNameTaken          = newError("tag.name_taken")
 )

@@ -27,49 +27,20 @@ const (
 	nov06 = "2026-11-06"
 )
 
-// shared is one migrated database for the whole package. Tests isolate their data by creating their own
-// users, so they run in parallel without truncating anything.
-var shared struct {
-	once sync.Once
-	pool *pgxpool.Pool
-	drop func(context.Context) error
-	err  error
-}
+// shared is one migrated database for the whole package.
+var shared pgtest.Shared
 
 func TestMain(m *testing.M) {
 	code := m.Run()
-	if shared.pool != nil {
-		shared.pool.Close()
-	}
-	if shared.drop != nil {
-		if err := shared.drop(context.Background()); err != nil {
-			code = 1
-		}
+	if err := shared.Close(context.Background()); err != nil {
+		code = 1
 	}
 	os.Exit(code)
 }
 
 func sharedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	admin := pgtest.AdminURL()
-	if admin == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
-	}
-	shared.once.Do(func() {
-		ctx := context.Background()
-		var dbURL string
-		if dbURL, shared.drop, shared.err = pgtest.Create(ctx, admin); shared.err != nil {
-			return
-		}
-		if shared.pool, shared.err = postgres.Connect(ctx, dbURL); shared.err != nil {
-			return
-		}
-		shared.err = postgres.Migrate(ctx, shared.pool)
-	})
-	if shared.err != nil {
-		t.Fatalf("shared test database: %v", shared.err)
-	}
-	return shared.pool
+	return shared.Pool(t)
 }
 
 // newStore is a store over the shared database.

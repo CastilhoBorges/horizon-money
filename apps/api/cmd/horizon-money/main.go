@@ -2,9 +2,10 @@
 //
 // Usage:
 //
-//	horizon-money [serve]      migrate the database, then start the HTTP + MCP server (default)
-//	horizon-money migrate      apply pending database migrations and exit
-//	horizon-money healthcheck  exit 0 when the local server answers /healthz
+//	horizon-money [serve]         migrate the database, then start the HTTP + MCP server (default)
+//	horizon-money migrate         apply pending database migrations and exit
+//	horizon-money healthcheck     exit 0 when the local server answers /healthz
+//	horizon-money openapi <file>  write the HTTP API's OpenAPI document to file
 package main
 
 import (
@@ -20,12 +21,15 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+	_ "time/tzdata" // users' timezones resolve in any image, distroless included
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/config"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/logging"
 )
 
 const shutdownTimeout = 15 * time.Second
@@ -64,13 +68,36 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 		return migrate(ctx, cfg, stdout)
 	case "healthcheck":
 		return healthcheck(ctx, cfg)
+	case "openapi":
+		return writeOpenAPI(args[1:])
 	default:
-		return fmt.Errorf("unknown command %q (want serve, migrate or healthcheck)", command)
+		return fmt.Errorf("unknown command %q (want serve, migrate, healthcheck or openapi)", command)
 	}
 }
 
 func newLogger(cfg config.Config, stdout io.Writer) *slog.Logger {
-	return slog.New(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
+	return slog.New(logging.NewHandler(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: cfg.LogLevel})))
+}
+
+// systemClock is the wall clock behind the Clock port.
+type systemClock struct{}
+
+func (systemClock) Now() time.Time { return time.Now() }
+
+// writeOpenAPI writes the OpenAPI document to the file named in args. pnpm gen and CI run it, so the
+// committed apps/api/openapi.json stays in step with the code.
+func writeOpenAPI(args []string) error {
+	if len(args) != 1 {
+		return errors.New("openapi takes the file to write, e.g. horizon-money openapi openapi.json")
+	}
+	doc, err := httpapi.OpenAPI()
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(args[0], doc, 0o600); err != nil { //nolint:gosec // the operator names the file on the command line
+		return fmt.Errorf("write the OpenAPI document: %w", err)
+	}
+	return nil
 }
 
 // openDatabase connects to DATABASE_URL, which serve and migrate require.
@@ -110,8 +137,12 @@ func serve(ctx context.Context, cfg config.Config, stdout io.Writer) error {
 	logger.Info("db.migrate.applied")
 
 	server := &http.Server{
-		Addr:              net.JoinHostPort("", strconv.Itoa(cfg.Port)),
-		Handler:           httpapi.NewRouter(),
+		Addr: net.JoinHostPort("", strconv.Itoa(cfg.Port)),
+		Handler: httpapi.NewRouter(httpapi.Deps{
+			Logger: logger,
+			Auth:   httpapi.NoAccounts{}, // until accounts exist (#10), the API answers nobody
+			App:    app.New(postgres.NewStore(pool, logger), systemClock{}, logger),
+		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
