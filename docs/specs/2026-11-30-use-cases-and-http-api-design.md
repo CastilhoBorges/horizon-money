@@ -162,8 +162,9 @@ outside the tests can create a user.
     is dropped;
   - a kept edit is a full snapshot (ADR-0012 §5), so its own date and amount do not move: an occurrence
     moved by hand to the 10th stays on the 10th when the rule moves to the 15th;
-  - the addressed occurrence is the exception: the user is editing it, so its own edit is cleared and it
-    takes the new values.
+  - the addressed occurrence is the exception: the user is editing it, so its own edit takes the changed
+    fields too, and it shows what they asked. An edit carries only the fields it changes, so a field the
+    user left alone keeps its value.
   - Moving, re-keying and clearing stored edits needs new `Movements` port methods; their shape is the
     builder's.
 

@@ -41,6 +41,8 @@ var (
 	ErrNotAnOccurrence         = &Error{Code: "series.not_an_occurrence"}
 	ErrSplitAtFirstOccurrence  = &Error{Code: "series.split_at_first_occurrence"}
 	ErrInvalidSeries           = &Error{Code: "series.invalid"}
+	ErrUnknownScope            = &Error{Code: "series.scope_unknown"}
+	ErrTypeChangeNeedsScope    = &Error{Code: "series.type_change_needs_scope"}
 )
 
 // Workspaces, tags and transfers.
