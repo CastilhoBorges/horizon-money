@@ -324,8 +324,8 @@ Each one joins the `statuses` map in `api_test.go`.
 - **Architecture:** a new `docs/architecture/accounts.md`; `http-api.md` (the authenticator, the schemes
   and the operations); the architecture README; `GLOSSARY.md` (session, personal access token, trusted
   proxy).
-- **Devlog** entry, `.env.example`, and `THIRD_PARTY_NOTICES.md` through `pnpm docs:index` for
-  `golang.org/x/crypto` and `golang.org/x/time`.
+- **Devlog** entry and `.env.example`. (`THIRD_PARTY_NOTICES.md` lists the vendored agent skills only, so
+  `golang.org/x/crypto` and `golang.org/x/time` need no entry there.)
 - **PR body:** what was reused (`BasisPoints.Format`, `validText`, `finish` and `notFound`, `repo.inTx`,
   the status table) and `Closes #39`.
 

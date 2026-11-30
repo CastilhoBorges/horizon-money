@@ -382,6 +382,8 @@ apps/api/
 - Malformed ids return 400, ids that are not the caller's return 404, and neither ever returns 500.
 - Suggested resources (exact paths are the builder's):
   - Auth: `/auth/signup|login|logout`, `/me`, `/me/tokens`.
+    - *Amended by `2026-11-30-accounts-api-design.md`:* there is no JSON sign-up, log-in or log-out.
+      The account pages are the only door that takes a password (ADR-0020).
   - Workspaces: `/workspaces`, plus forecast categories under each workspace.
   - Tags: `/tags`.
   - Movements: `/workspaces/{id}/movements` and `/movements/{id}?scope=`.
@@ -470,6 +472,7 @@ Environment only (12-factor):
 | Core | `DATABASE_URL`, `PORT`, `LOG_LEVEL` | |
 | Public URL | `APP_BASE_URL` | the public HTTPS URL; also the OAuth issuer and the base of the MCP URL |
 | Sign-up and cookies | `SIGNUP_ENABLED`, `COOKIE_SECURE` | |
+| Proxies | `TRUSTED_PROXIES` | *Added by `2026-11-30-accounts-api-design.md`:* the proxies whose `X-Forwarded-For` names the client (ADR-0021) |
 | Google (optional) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | |
 | Email (optional) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS` | |
 | Rates | `BCB_BASE_URL` | overridable for tests |
