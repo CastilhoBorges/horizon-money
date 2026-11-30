@@ -114,10 +114,29 @@ func TestTransfers_AnotherUserCannotReachThem(t *testing.T) {
 	if err := repos.Transfers.Delete(t.Context(), intruder, tr.ID); !errors.Is(err, port.ErrNotFound) {
 		t.Errorf("Delete by another user error = %v, want %v", err, port.ErrNotFound)
 	}
-	if got, err := repos.Transfers.ListForWorkspace(t.Context(), intruder, from.ID, domain.Date{}, mustDate(t, "2027-01-01")); err != nil || len(got) != 0 {
-		t.Errorf("ListForWorkspace by another user = %+v, %v; want nothing", got, err)
+	if _, err := repos.Transfers.ListForWorkspace(t.Context(), intruder, from.ID, domain.Date{}, mustDate(t, "2027-01-01")); !errors.Is(err, port.ErrNotFound) {
+		t.Errorf("ListForWorkspace by another user error = %v, want %v", err, port.ErrNotFound)
 	}
 	if got, err := repos.Transfers.Get(t.Context(), owner, tr.ID); err != nil || got != tr {
 		t.Errorf("owner's transfer after the attempts = %+v, %v; want it untouched", got, err)
+	}
+}
+
+func TestTransfers_ListForAWorkspaceThatIsNotTheCallersIsNotFound(t *testing.T) {
+	t.Parallel()
+
+	repos := newStore(t).Repositories()
+	owner, intruder := newUser(t, repos), newUser(t, repos)
+	w := newWorkspace(t, repos, owner, "Main")
+	from, to := mustDate(t, "2026-11-01"), mustDate(t, "2026-11-30")
+
+	if _, err := repos.Transfers.ListForWorkspace(t.Context(), intruder, w.ID, from, to); !errors.Is(err, port.ErrNotFound) {
+		t.Errorf("another user's workspace: error = %v, want %v", err, port.ErrNotFound)
+	}
+	if _, err := repos.Transfers.ListForWorkspace(t.Context(), owner, domain.ID{}, from, to); !errors.Is(err, port.ErrNotFound) {
+		t.Errorf("missing workspace: error = %v, want %v", err, port.ErrNotFound)
+	}
+	if got, err := repos.Transfers.ListForWorkspace(t.Context(), owner, w.ID, from, to); err != nil || len(got) != 0 {
+		t.Errorf("own workspace without transfers = %+v, %v; want empty and no error", got, err)
 	}
 }

@@ -2,7 +2,7 @@ package postgres
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -223,7 +223,7 @@ func (r movements) editsOf(ctx context.Context, userID domain.ID, movementIDs []
 		original, errOriginal := fromDate(e.OriginalDate)
 		day, errDay := fromDate(e.Date)
 		if errOriginal != nil || errDay != nil {
-			return nil, r.fail(ctx, "read", fmt.Errorf("corrupt exception: %w %w", errOriginal, errDay), "movement_id", fromUUID(e.MovementID).String())
+			return nil, r.fail(ctx, "read", corrupt("exception", errors.Join(errOriginal, errDay)), "movement_id", fromUUID(e.MovementID).String())
 		}
 		id := fromUUID(e.MovementID)
 		out[id] = append(out[id], domain.OccurrenceEdit{
@@ -243,7 +243,7 @@ func (r movements) toMovement(ctx context.Context, row sqlcgen.Movement, tagIDs 
 	}
 	day, err := fromDate(row.Date)
 	if err != nil {
-		return domain.Movement{}, r.fail(ctx, "read", fmt.Errorf("corrupt row: %w", err), "movement_id", m.ID.String())
+		return domain.Movement{}, r.fail(ctx, "read", corrupt("row", err), "movement_id", m.ID.String())
 	}
 	if row.Frequency == nil {
 		m.Entry = domain.Entry{Date: day, Type: domain.MovementType(row.Type), Amount: domain.Amount(row.Amount)}
@@ -259,7 +259,7 @@ func (r movements) toMovement(ctx context.Context, row sqlcgen.Movement, tagIDs 
 		err = s.Validate()
 	}
 	if err != nil {
-		return domain.Movement{}, r.fail(ctx, "read", fmt.Errorf("corrupt series: %w", err), "movement_id", m.ID.String())
+		return domain.Movement{}, r.fail(ctx, "read", corrupt("series", err), "movement_id", m.ID.String())
 	}
 	m.Series = &s
 	return m, nil

@@ -302,3 +302,50 @@ func TestMovements_ARepeatedTagIsStoredOnce(t *testing.T) {
 		t.Errorf("edit tags = %+v, %v; want the tag once", edits, err)
 	}
 }
+
+func TestMovements_AnotherUsersTagIsNotFoundOnUpdateAndPutEdit(t *testing.T) {
+	t.Parallel()
+
+	repos := newStore(t).Repositories()
+	owner, other := newUser(t, repos), newUser(t, repos)
+	w := newWorkspace(t, repos, owner, "Main")
+	othersTag := newTag(t, repos, other, "theirs")
+	rent := create(t, repos, owner, monthlySeries(t, w, "2026-01-05", 120000))
+
+	tagged := rent
+	tagged.TagIDs = []domain.ID{othersTag.ID}
+	if err := repos.Movements.Update(t.Context(), owner, tagged); !errors.Is(err, port.ErrNotFound) {
+		t.Errorf("Update with another user's tag: error = %v, want %v", err, port.ErrNotFound)
+	}
+	edit := domain.OccurrenceEdit{
+		Original: mustDate(t, "2026-11-05"), Exception: domain.Exception{Date: mustDate(t, "2026-11-06"), Amount: 1},
+		TagIDs: []domain.ID{othersTag.ID},
+	}
+	if err := repos.Movements.PutEdit(t.Context(), owner, rent.ID, edit); !errors.Is(err, port.ErrNotFound) {
+		t.Errorf("PutEdit with another user's tag: error = %v, want %v", err, port.ErrNotFound)
+	}
+	if got, err := repos.Movements.Get(t.Context(), owner, rent.ID); err != nil || !reflect.DeepEqual(got, rent) {
+		t.Errorf("movement after the refusals = %+v, %v; want it untouched", got, err)
+	}
+}
+
+// A stored row the domain rejects is the server's problem, not a rule the caller broke: the error says so
+// without carrying the domain error, which a door would turn into a 4xx.
+func TestMovements_ACorruptStoredSeriesIsReportedAsCorrupt(t *testing.T) {
+	t.Parallel()
+
+	repos := newStore(t).Repositories()
+	owner := newUser(t, repos)
+	w := newWorkspace(t, repos, owner, "Main")
+	rent := create(t, repos, owner, monthlySeries(t, w, "2026-01-05", 120000))
+	// Passes every check constraint but not Series.Validate: the start is not on the anchor day.
+	if _, err := sharedPool(t).Exec(t.Context(), "update movements set anchor_day = 10 where id = $1", rent.ID.String()); err != nil {
+		t.Fatalf("corrupt the row: %v", err)
+	}
+
+	_, err := repos.Movements.Get(t.Context(), owner, rent.ID)
+	var rule *domain.Error
+	if !errors.Is(err, port.ErrCorrupt) || errors.As(err, &rule) {
+		t.Errorf("Get error = %v, want port.ErrCorrupt and no domain error", err)
+	}
+}

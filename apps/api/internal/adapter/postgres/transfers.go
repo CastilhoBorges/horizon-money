@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres/sqlcgen"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
@@ -43,11 +42,14 @@ func (r transfers) Delete(ctx context.Context, userID, id domain.ID) error {
 }
 
 func (r transfers) ListForWorkspace(ctx context.Context, userID, workspaceID domain.ID, from, to domain.Date) ([]domain.Transfer, error) {
+	if err := workspaceExists(ctx, r.q, userID, workspaceID); err != nil {
+		return nil, r.done(ctx, "list", err, "workspace_id", workspaceID.String())
+	}
 	rows, err := r.q.ListWorkspaceTransfers(ctx, sqlcgen.ListWorkspaceTransfersParams{
 		UserID: toUUID(userID), WorkspaceID: toUUID(workspaceID), FromDate: toDate(from), ToDate: toDate(to),
 	})
 	if err != nil {
-		return nil, r.fail(ctx, "list", err, "workspace_id", workspaceID.String())
+		return nil, r.done(ctx, "list", err, "workspace_id", workspaceID.String())
 	}
 	out := make([]domain.Transfer, 0, len(rows))
 	for _, row := range rows {
@@ -63,7 +65,7 @@ func (r transfers) ListForWorkspace(ctx context.Context, userID, workspaceID dom
 func (r transfers) toTransfer(ctx context.Context, row sqlcgen.Transfer) (domain.Transfer, error) {
 	day, err := fromDate(row.Date)
 	if err != nil {
-		return domain.Transfer{}, r.fail(ctx, "read", fmt.Errorf("corrupt row: %w", err), "transfer_id", fromUUID(row.ID).String())
+		return domain.Transfer{}, r.fail(ctx, "read", corrupt("row", err), "transfer_id", fromUUID(row.ID).String())
 	}
 	return domain.Transfer{
 		ID: fromUUID(row.ID), FromWorkspaceID: fromUUID(row.FromWorkspaceID), ToWorkspaceID: fromUUID(row.ToWorkspaceID),

@@ -11,6 +11,11 @@ import (
 // same way, so callers can never tell the two apart.
 var ErrNotFound = errors.New("port: not found")
 
+// ErrCorrupt means a stored row is one the domain rejects: the data is damaged, not the request. It is the
+// server's fault, so it never carries a domain error (which a door would turn into a client error) and a
+// door answers it as an internal error.
+var ErrCorrupt = errors.New("port: corrupt stored data")
+
 // NewUser is what creating a user takes; the settings start at their seeded defaults.
 type NewUser struct {
 	Email       string
@@ -69,7 +74,7 @@ type Transfers interface {
 	Get(ctx context.Context, userID, id domain.ID) (domain.Transfer, error)
 	Delete(ctx context.Context, userID, id domain.ID) error
 	// ListForWorkspace returns the transfers into or out of the workspace dated from..to, inclusive, by
-	// date. A zero from means no lower bound.
+	// date. A zero from means no lower bound. A workspace that is missing or another user's gives ErrNotFound.
 	ListForWorkspace(ctx context.Context, userID, workspaceID domain.ID, from, to domain.Date) ([]domain.Transfer, error)
 }
 
