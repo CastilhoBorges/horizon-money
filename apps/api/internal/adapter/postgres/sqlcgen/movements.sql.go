@@ -139,6 +139,21 @@ func (q *Queries) DeleteMovement(ctx context.Context, arg DeleteMovementParams) 
 	return result.RowsAffected(), nil
 }
 
+const deleteMovementExceptions = `-- name: DeleteMovementExceptions :exec
+delete from movement_exceptions where movement_id = $1 and user_id = $2
+`
+
+type DeleteMovementExceptionsParams struct {
+	MovementID pgtype.UUID
+	UserID     pgtype.UUID
+}
+
+// Their tags go with them (on delete cascade).
+func (q *Queries) DeleteMovementExceptions(ctx context.Context, arg DeleteMovementExceptionsParams) error {
+	_, err := q.db.Exec(ctx, deleteMovementExceptions, arg.MovementID, arg.UserID)
+	return err
+}
+
 const deleteMovementTags = `-- name: DeleteMovementTags :exec
 delete from movement_tags
 where movement_id = $1 and user_id = $2

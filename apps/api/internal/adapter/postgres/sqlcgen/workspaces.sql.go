@@ -312,3 +312,24 @@ func (q *Queries) WorkspaceExists(ctx context.Context, arg WorkspaceExistsParams
 	err := row.Scan(&exists)
 	return exists, err
 }
+
+const workspaceHasData = `-- name: WorkspaceHasData :one
+select exists (
+    select 1 from movements m where m.workspace_id = $1 and m.user_id = $2
+    union all
+    select 1 from transfers t
+    where t.user_id = $2 and (t.from_workspace_id = $1 or t.to_workspace_id = $1)
+) as has_data
+`
+
+type WorkspaceHasDataParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+func (q *Queries) WorkspaceHasData(ctx context.Context, arg WorkspaceHasDataParams) (bool, error) {
+	row := q.db.QueryRow(ctx, workspaceHasData, arg.ID, arg.UserID)
+	var has_data bool
+	err := row.Scan(&has_data)
+	return has_data, err
+}

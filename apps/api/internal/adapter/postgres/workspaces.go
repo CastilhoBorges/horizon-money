@@ -143,3 +143,14 @@ func (r workspaces) toWorkspace(ctx context.Context, row sqlcgen.Workspace) (dom
 	}
 	return domain.Workspace{}, r.fail(ctx, "read", corrupt("row", err), "workspace_id", fromUUID(row.ID).String())
 }
+
+func (r workspaces) HasData(ctx context.Context, userID, id domain.ID) (bool, error) {
+	if err := workspaceExists(ctx, r.q, userID, id); err != nil {
+		return false, r.done(ctx, "has_data", err, "workspace_id", id.String())
+	}
+	has, err := r.q.WorkspaceHasData(ctx, sqlcgen.WorkspaceHasDataParams{ID: toUUID(id), UserID: toUUID(userID)})
+	if err != nil {
+		return false, r.fail(ctx, "has_data", err, "workspace_id", id.String())
+	}
+	return has, nil
+}

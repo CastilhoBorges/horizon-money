@@ -140,32 +140,57 @@ func (r movements) PutEdit(ctx context.Context, userID, movementID domain.ID, e 
 		if err := movementExists(ctx, q, userID, movementID); err != nil {
 			return err
 		}
-		params := sqlcgen.UpsertMovementExceptionParams{
-			MovementID: toUUID(movementID), UserID: toUUID(userID), OriginalDate: toDate(e.Original),
-			Deleted: e.Exception.Deleted,
-		}
-		if !e.Exception.Deleted {
-			params.Date, params.Amount, params.Description = toDate(e.Exception.Date), toBigint(e.Exception.Amount), toText(e.Description)
-		}
-		n, err := q.UpsertMovementException(ctx, params)
-		if err != nil {
-			return err
-		}
-		if n == 0 {
-			return port.ErrNotFound
-		}
-		key := sqlcgen.DeleteExceptionTagsParams{MovementID: toUUID(movementID), OriginalDate: toDate(e.Original), UserID: toUUID(userID)}
-		if err := q.DeleteExceptionTags(ctx, key); err != nil {
-			return err
-		}
-		if e.Exception.Deleted || len(e.TagIDs) == 0 {
-			return nil
-		}
-		return q.AddExceptionTags(ctx, sqlcgen.AddExceptionTagsParams{
-			MovementID: toUUID(movementID), OriginalDate: toDate(e.Original), UserID: toUUID(userID), TagIds: toUUIDs(e.TagIDs),
-		})
+		return putEdit(ctx, q, userID, movementID, e)
 	})
 	return r.done(ctx, "put_edit", err, "movement_id", movementID.String())
+}
+
+func (r movements) ReplaceEdits(ctx context.Context, userID, movementID domain.ID, edits []domain.OccurrenceEdit) error {
+	err := r.inTx(ctx, func(q *sqlcgen.Queries) error {
+		if err := movementExists(ctx, q, userID, movementID); err != nil {
+			return err
+		}
+		key := sqlcgen.DeleteMovementExceptionsParams{MovementID: toUUID(movementID), UserID: toUUID(userID)}
+		if err := q.DeleteMovementExceptions(ctx, key); err != nil {
+			return err
+		}
+		for _, e := range edits {
+			if err := putEdit(ctx, q, userID, movementID, e); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return r.done(ctx, "replace_edits", err, "movement_id", movementID.String())
+}
+
+// putEdit stores one occurrence edit with its tags, replacing any earlier edit of the same occurrence. The
+// movement must already be known to be the user's. Database errors come back raw, for done to handle.
+func putEdit(ctx context.Context, q *sqlcgen.Queries, userID, movementID domain.ID, e domain.OccurrenceEdit) error {
+	params := sqlcgen.UpsertMovementExceptionParams{
+		MovementID: toUUID(movementID), UserID: toUUID(userID), OriginalDate: toDate(e.Original),
+		Deleted: e.Exception.Deleted,
+	}
+	if !e.Exception.Deleted {
+		params.Date, params.Amount, params.Description = toDate(e.Exception.Date), toBigint(e.Exception.Amount), toText(e.Description)
+	}
+	n, err := q.UpsertMovementException(ctx, params)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return port.ErrNotFound
+	}
+	key := sqlcgen.DeleteExceptionTagsParams{MovementID: toUUID(movementID), OriginalDate: toDate(e.Original), UserID: toUUID(userID)}
+	if err := q.DeleteExceptionTags(ctx, key); err != nil {
+		return err
+	}
+	if e.Exception.Deleted || len(e.TagIDs) == 0 {
+		return nil
+	}
+	return q.AddExceptionTags(ctx, sqlcgen.AddExceptionTagsParams{
+		MovementID: toUUID(movementID), OriginalDate: toDate(e.Original), UserID: toUUID(userID), TagIds: toUUIDs(e.TagIDs),
+	})
 }
 
 func (r movements) Edits(ctx context.Context, userID, movementID domain.ID) ([]domain.OccurrenceEdit, error) {

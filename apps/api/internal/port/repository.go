@@ -46,6 +46,8 @@ type Workspaces interface {
 	// Update saves every field but the id and the archived flag.
 	Update(ctx context.Context, userID domain.ID, w domain.Workspace) error
 	SetArchived(ctx context.Context, userID, id domain.ID, archived bool) error
+	// HasData reports whether the workspace has movements or transfers, which freeze its currency.
+	HasData(ctx context.Context, userID, id domain.ID) (bool, error)
 	// Delete removes the workspace with its movements, categories and checked days. A workspace with
 	// transfers is refused with domain.ErrWorkspaceHasTransfers.
 	Delete(ctx context.Context, userID, id domain.ID) error
@@ -102,6 +104,8 @@ type Movements interface {
 	Group(ctx context.Context, userID, groupID domain.ID) ([]domain.Movement, error)
 	// PutEdit stores the change of one occurrence, replacing any earlier change of the same occurrence.
 	PutEdit(ctx context.Context, userID, movementID domain.ID, e domain.OccurrenceEdit) error
+	// ReplaceEdits swaps the series' whole set of occurrence edits for edits, as a scoped edit plans it.
+	ReplaceEdits(ctx context.Context, userID, movementID domain.ID, edits []domain.OccurrenceEdit) error
 	// Edits lists a series' occurrence edits by original date.
 	Edits(ctx context.Context, userID, movementID domain.ID) ([]domain.OccurrenceEdit, error)
 	// ForLedger loads what the workspace's ledger up to the date to needs (persistence spec §6). A balance
