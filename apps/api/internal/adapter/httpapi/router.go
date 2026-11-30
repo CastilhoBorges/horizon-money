@@ -70,6 +70,7 @@ func newAPI(mux *http.ServeMux, d Deps) huma.API {
 	api := humago.New(mux, config)
 	api.UseMiddleware(authenticate(api, d.Auth))
 	registerWorkspaces(api, d.App.Workspaces)
+	registerMovements(api, d.App.Movements, d.App.Views)
 	return api
 }
 

@@ -167,6 +167,8 @@ var statuses = map[string]int{
 	"movement.before_start_date":                422,
 	"movement.type_unknown":                     422,
 	"page.limit_out_of_range":                   422,
+	"page.offset_negative":                      422,
+	"range.end_before_start":                    422,
 	"series.end_before_start":                   422,
 	"series.frequency_unknown":                  422,
 	"series.installment_part_too_small":         422,

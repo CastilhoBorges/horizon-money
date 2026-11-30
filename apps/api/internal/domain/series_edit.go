@@ -15,6 +15,8 @@ const (
 	ScopeAll Scope = "all"
 )
 
+func (s Scope) isValid() bool { return s == ScopeThis || s == ScopeFollowing || s == ScopeAll }
+
 // OccurrenceChange holds what an edit changes. A nil field stays as it is. The type changes only with the
 // following and all scopes, since an occurrence edit is a snapshot of date and amount (ADR-0012 §5).
 type OccurrenceChange struct {
@@ -69,6 +71,9 @@ type SeriesPlan struct {
 
 // Edit plans the change of the occurrence the target half produces on original, with the scope given.
 func (g SeriesGroup) Edit(target ID, original Date, scope Scope, change OccurrenceChange) (SeriesPlan, error) {
+	if !scope.isValid() {
+		return SeriesPlan{}, ErrUnknownScope
+	}
 	if err := change.validate(); err != nil {
 		return SeriesPlan{}, err
 	}
@@ -192,6 +197,9 @@ func splitEdits(edits []OccurrenceEdit, at Date) (before, after []OccurrenceEdit
 
 // Delete plans the removal of the occurrence the target half produces on original, with the scope given.
 func (g SeriesGroup) Delete(target ID, original Date, scope Scope) (SeriesPlan, error) {
+	if !scope.isValid() {
+		return SeriesPlan{}, ErrUnknownScope
+	}
 	halves, i, err := g.locate(target, original)
 	if err != nil {
 		return SeriesPlan{}, err

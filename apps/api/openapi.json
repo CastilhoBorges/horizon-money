@@ -58,6 +58,54 @@
         ],
         "type": "object"
       },
+      "CreateMovementInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Above zero. For installments, the total, split into equal parts with the remainder on the last.",
+            "examples": [
+              "45.90"
+            ],
+            "type": "string"
+          },
+          "date": {
+            "description": "The day of a one-off, or the first occurrence of a series. A one-off before the workspace's initial balance date is refused; a series may start before it.",
+            "examples": [
+              "2026-11-03"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "description": "Up to 100 characters.",
+            "type": "string"
+          },
+          "repetition": {
+            "$ref": "#/components/schemas/RepetitionStruct"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "income, expense, daily, saving or card. The type gives the sign: income adds, every other type subtracts.",
+            "examples": [
+              "expense"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "amount",
+          "date"
+        ],
+        "type": "object"
+      },
       "CreateWorkspaceInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -125,6 +173,87 @@
         ],
         "type": "object"
       },
+      "LineBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "movement_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "occurrence": {
+            "description": "For a series: the date it produced, which addresses this occurrence in an edit or delete.",
+            "format": "date",
+            "type": "string"
+          },
+          "part": {
+            "description": "The installment number, as in 3/12.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "parts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "movement_id",
+          "date",
+          "type",
+          "amount",
+          "description",
+          "tag_ids"
+        ],
+        "type": "object"
+      },
+      "ListMovementsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/LineBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_offset": {
+            "description": "The offset of the next page; absent on the last page.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "movements"
+        ],
+        "type": "object"
+      },
       "ListWorkspacesOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -140,6 +269,62 @@
         },
         "required": [
           "workspaces"
+        ],
+        "type": "object"
+      },
+      "MovementBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "The amount of the one-off or of every occurrence; for installments, of every part but the last.",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "description": "The one-off's day, or the series' first occurrence.",
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "repetition": {
+            "$ref": "#/components/schemas/RepetitionBody",
+            "description": "Present for a series only."
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "income, expense, daily, saving or card.",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "type",
+          "amount",
+          "currency",
+          "date",
+          "description",
+          "tag_ids"
         ],
         "type": "object"
       },
@@ -199,6 +384,59 @@
         },
         "type": "object"
       },
+      "RepetitionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "end_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "first_part": {
+            "description": "The part number of the first occurrence of this series.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "frequency": {
+            "description": "daily, weekly, monthly or installments.",
+            "type": "string"
+          },
+          "installments": {
+            "description": "The part count N of an installments purchase.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "last_amount": {
+            "description": "The last part, which takes the remainder of the total.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frequency"
+        ],
+        "type": "object"
+      },
+      "RepetitionStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "end_date": {
+            "description": "Optional last day of a daily, weekly or monthly series.",
+            "type": "string"
+          },
+          "frequency": {
+            "description": "none, daily, weekly, monthly or installments.",
+            "type": "string"
+          },
+          "installments": {
+            "description": "2–360 parts, for installments.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "frequency"
+        ],
+        "type": "object"
+      },
       "ReplaceForecastInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -216,6 +454,33 @@
         "required": [
           "categories"
         ],
+        "type": "object"
+      },
+      "UpdateMovementInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "For installments, the value per part from the occurrence on.",
+            "type": "string"
+          },
+          "date": {
+            "description": "With following or all, the series' rule follows the new date.",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "description": "Not with scope this: one occurrence keeps the series' type.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateWorkspaceInputBody": {
@@ -317,6 +582,182 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/movements/{id}": {
+      "delete": {
+        "operationId": "delete-movement",
+        "parameters": [
+          {
+            "description": "The movement id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The movement id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+            "explode": false,
+            "in": "query",
+            "name": "occurrence",
+            "schema": {
+              "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: this, following or all.",
+            "explode": false,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "description": "For a series: this, following or all.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a movement, or occurrences of a series",
+        "tags": [
+          "Movements"
+        ]
+      },
+      "get": {
+        "operationId": "get-movement",
+        "parameters": [
+          {
+            "description": "The movement id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The movement id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a movement or a series",
+        "tags": [
+          "Movements"
+        ]
+      },
+      "patch": {
+        "operationId": "update-movement",
+        "parameters": [
+          {
+            "description": "The movement id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The movement id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+            "explode": false,
+            "in": "query",
+            "name": "occurrence",
+            "schema": {
+              "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: this, following or all.",
+            "explode": false,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "description": "For a series: this, following or all.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMovementInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a movement, or occurrences of a series",
+        "tags": [
+          "Movements"
+        ]
+      }
+    },
     "/api/v1/workspaces": {
       "get": {
         "operationId": "list-workspaces",
@@ -653,6 +1094,180 @@
         "summary": "Replace the forecast categories",
         "tags": [
           "Workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/movements": {
+      "get": {
+        "operationId": "list-movements",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day, inclusive. Days before the initial balance date never count.",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "First day, inclusive. Days before the initial balance date never count.",
+              "examples": [
+                "2026-11-01"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, inclusive.",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "Last day, inclusive.",
+              "examples": [
+                "2026-11-30"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this movement type.",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Only this movement type.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only movements with this tag.",
+            "explode": false,
+            "in": "query",
+            "name": "tag_id",
+            "schema": {
+              "description": "Only movements with this tag.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, 1–200; 50 when left out.",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "description": "Page size, 1–200; 50 when left out.",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Lines to skip; the previous page's next_offset.",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "description": "Lines to skip; the previous page's next_offset.",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMovementsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the movements of a date range",
+        "tags": [
+          "Movements"
+        ]
+      },
+      "post": {
+        "operationId": "create-movement",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMovementInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Log a movement or a series",
+        "tags": [
+          "Movements"
         ]
       }
     }

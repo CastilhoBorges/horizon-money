@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 // The horizon's length in months (§4.9): the current month and the next two by default.
 const (
 	DefaultHorizonMonths = 3
@@ -171,22 +173,13 @@ func NewLedger(w Workspace, categories []ForecastCategory, movements []Movement,
 	}
 	l := Ledger{Start: w.Start, InitialBalance: w.InitialBalance, DailyForecast: daily, Scale: w.Scale}
 
-	for _, m := range movements {
-		if m.WorkspaceID != w.ID {
-			continue
-		}
-		if m.Series == nil {
-			if inRange(m.Entry.Date, w.Start, to) {
-				l.Entries = append(l.Entries, m.Entry)
-			}
-			continue
-		}
-		if err := m.Series.Validate(); err != nil {
-			return Ledger{}, err
-		}
-		for _, o := range m.Series.Expand(w.Start, to, exceptionsOf(edits[m.ID])) {
-			l.Entries = append(l.Entries, Entry{Date: o.Date, Type: m.Series.Type, Amount: o.Amount})
-		}
+	own := slices.DeleteFunc(slices.Clone(movements), func(m Movement) bool { return m.WorkspaceID != w.ID })
+	lines, err := MovementLines(own, edits, w.Start, to)
+	if err != nil {
+		return Ledger{}, err
+	}
+	for _, line := range lines {
+		l.Entries = append(l.Entries, Entry{Date: line.Date, Type: line.Type, Amount: line.Amount})
 	}
 
 	for _, t := range transfers {

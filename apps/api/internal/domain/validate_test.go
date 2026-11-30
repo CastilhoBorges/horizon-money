@@ -220,3 +220,30 @@ func TestMovementValidate(t *testing.T) {
 		})
 	}
 }
+
+func TestPage(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		limit, offset int
+		wantLimit     int
+		expected      error
+	}{
+		{name: "no limit takes the default", limit: 0, wantLimit: domain.DefaultPageLimit},
+		{name: "the largest page", limit: 200, offset: 400, wantLimit: 200},
+		{name: "one more than the largest", limit: 201, expected: domain.ErrPageLimitOutOfRange},
+		{name: "a negative limit", limit: -1, expected: domain.ErrPageLimitOutOfRange},
+		{name: "a negative offset", limit: 10, offset: -1, expected: domain.ErrPageOffsetNegative},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := domain.PageLimit(tt.limit, tt.offset)
+			if !errors.Is(err, tt.expected) || (err == nil && got != tt.wantLimit) {
+				t.Errorf("PageLimit(%d, %d) = %d, %v; want %d, %v", tt.limit, tt.offset, got, err, tt.wantLimit, tt.expected)
+			}
+		})
+	}
+}

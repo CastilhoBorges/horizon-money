@@ -432,3 +432,18 @@ save new group=f1 card installments "Phone"[] start=2026-05-15 end=- anchor=15 a
 		})
 	}
 }
+
+func TestSeriesGroup_TheScopeIsCheckedFirst(t *testing.T) {
+	t.Parallel()
+
+	rent := monthlyRent(t, rentID)
+	group := domain.SeriesGroup{Halves: []domain.Movement{rent}}
+
+	// Neither a scope nor an occurrence: the scope is what the caller must fix first.
+	if _, err := group.Edit(rent.ID, domain.Date{}, "", domain.OccurrenceChange{}); !errors.Is(err, domain.ErrUnknownScope) {
+		t.Errorf("Edit() error = %v, want %v", err, domain.ErrUnknownScope)
+	}
+	if _, err := group.Delete(rent.ID, domain.Date{}, ""); !errors.Is(err, domain.ErrUnknownScope) {
+		t.Errorf("Delete() error = %v, want %v", err, domain.ErrUnknownScope)
+	}
+}

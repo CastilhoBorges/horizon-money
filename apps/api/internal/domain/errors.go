@@ -96,6 +96,8 @@ var (
 // Lists.
 var (
 	ErrPageLimitOutOfRange = newError("page.limit_out_of_range")
+	ErrPageOffsetNegative  = newError("page.offset_negative")
+	ErrRangeEndBeforeStart = newError("range.end_before_start")
 )
 
 // Uniqueness and ownership rules the database enforces as a second lock.

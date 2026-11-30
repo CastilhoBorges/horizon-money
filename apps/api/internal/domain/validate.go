@@ -11,6 +11,10 @@ const (
 	MaxDescriptionLength = 100
 	MinTagNameLength     = 1
 	MaxTagNameLength     = 30
+
+	// DefaultPageLimit and MaxPageLimit bound a list's page, so a response never floods an agent.
+	DefaultPageLimit = 50
+	MaxPageLimit     = 200
 )
 
 // validText refuses text Postgres cannot store, so it never reaches the database as an unexpected
@@ -148,4 +152,19 @@ func (m Movement) Validate() error {
 		return ErrInvalidDate
 	}
 	return withinRange(m.Entry.Amount)
+}
+
+// PageLimit checks a list's page: a limit of 0 takes the default, any other must be 1–200, and the offset
+// must not be negative. It returns the limit to use.
+func PageLimit(limit, offset int) (int, error) {
+	switch {
+	case limit == 0:
+		limit = DefaultPageLimit
+	case limit < 0 || limit > MaxPageLimit:
+		return 0, ErrPageLimitOutOfRange
+	}
+	if offset < 0 {
+		return 0, ErrPageOffsetNegative
+	}
+	return limit, nil
 }
