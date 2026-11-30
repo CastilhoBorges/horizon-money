@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -648,5 +649,91 @@ func TestUpdateSettings_RefusesBadValues(t *testing.T) {
 	me, err := w.accounts.Me(t.Context(), in.User.ID)
 	if err != nil || me != in.User {
 		t.Errorf("after refusals Me() = %+v, %v; want nothing changed", me, err)
+	}
+}
+
+func TestLogIn_ConcurrentGuessesStillStopAtFive(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	address := email()
+	w.signUp(address)
+
+	const guesses = 15
+	results := make(chan error, guesses)
+	for range guesses {
+		go func() {
+			_, err := w.logIn(address, other)
+			results <- err
+		}()
+	}
+	wrong, limited := 0, 0
+	for range guesses {
+		err := <-results
+		switch {
+		case errors.Is(err, domain.ErrInvalidCredentials):
+			wrong++
+		case errors.Is(err, domain.ErrRateLimited):
+			limited++
+		default:
+			t.Errorf("a guess returned %v", err)
+		}
+	}
+	if wrong != 5 || limited != guesses-5 {
+		t.Errorf("%d guesses were checked and %d refused; want 5 checked, %d refused", wrong, limited, guesses-5)
+	}
+}
+
+func TestLogIn_ASuccessGivesItsAttemptBack(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	address := email()
+	w.signUp(address)
+
+	for range 4 {
+		_, err := w.logIn(address, other)
+		wantCode(t, err, domain.ErrInvalidCredentials)
+	}
+	if _, err := w.logIn(address, password); err != nil {
+		t.Fatalf("the right password after four failures: %v", err)
+	}
+	_, err := w.logIn(address, other)
+	wantCode(t, err, domain.ErrInvalidCredentials) // the fifth failure still fits
+	_, err = w.logIn(address, other)
+	waitOf(t, err)
+}
+
+func TestSignUp_CountsAnIPv6NetworkAsOneAddress(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	signUpFrom := func(ip string) error {
+		_, err := w.accounts.SignUp(t.Context(), app.SignUpInput{
+			Email: email(), DisplayName: name, Password: password, ClientIP: netip.MustParseAddr(ip),
+		})
+		return err
+	}
+
+	for i := range 5 {
+		if err := signUpFrom("2001:db8:0:1::" + strconv.Itoa(i+1)); err != nil {
+			t.Fatalf("sign-up %d from one /64: %v", i+1, err)
+		}
+	}
+	waitOf(t, signUpFrom("2001:db8:0:1:ffff::1"))
+	if err := signUpFrom("2001:db8:0:2::1"); err != nil {
+		t.Errorf("another /64 was refused: %v", err)
+	}
+}
+
+func TestLogIn_AStoredHashItCannotReadIsTheServersFault(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	address := email()
+	in := w.signUp(address)
+	if err := w.repos.Users.SetPasswordHash(t.Context(), in.User.ID, "$argon2id$damaged"); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := w.logIn(address, password)
+	if !errors.Is(err, port.ErrCorrupt) {
+		t.Errorf("LogIn() over a damaged hash = %v, want port.ErrCorrupt", err)
 	}
 }

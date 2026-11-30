@@ -72,23 +72,6 @@ func TestMemory_KeysHaveTheirOwnBudget(t *testing.T) {
 	}
 }
 
-func TestMemory_CheckSpendsNothing(t *testing.T) {
-	t.Parallel()
-	m, _ := newMemory(100)
-
-	for range 10 {
-		if wait := m.Check(keyA, fivePerHour); wait != 0 {
-			t.Fatalf("Check() on a fresh key = %v, want 0", wait)
-		}
-	}
-	for range 5 {
-		m.Allow(keyA, fivePerHour)
-	}
-	if wait := m.Check(keyA, fivePerHour); wait != 12*time.Minute {
-		t.Errorf("Check() on a spent key = %v, want 12m", wait)
-	}
-}
-
 func TestMemory_BoundsTheKeysItRemembers(t *testing.T) {
 	t.Parallel()
 	once := domain.RateLimit{Events: 1, Per: time.Hour}
@@ -105,5 +88,49 @@ func TestMemory_BoundsTheKeysItRemembers(t *testing.T) {
 	}
 	if ok, _ := m.Allow(keyC, once); ok {
 		t.Error("the newest key was forgotten")
+	}
+}
+
+func TestMemory_RefundGivesAnEventBack(t *testing.T) {
+	t.Parallel()
+	m, _ := newMemory(100)
+	for range 5 {
+		m.Allow(keyA, fivePerHour)
+	}
+
+	m.Refund(keyA, fivePerHour)
+	if ok, _ := m.Allow(keyA, fivePerHour); !ok {
+		t.Error("a refunded event cannot be spent again")
+	}
+	if ok, _ := m.Allow(keyA, fivePerHour); ok {
+		t.Error("one refund gave back more than one event")
+	}
+	for range 10 {
+		m.Refund(keyB, fivePerHour) // refunds never raise a budget above its size
+	}
+	for i := range 5 {
+		if ok, _ := m.Allow(keyB, fivePerHour); !ok {
+			t.Fatalf("event %d of a full budget was refused", i+1)
+		}
+	}
+	if ok, _ := m.Allow(keyB, fivePerHour); ok {
+		t.Error("refunds raised a budget above its size")
+	}
+}
+
+func TestMemory_ForgetsAFullBudgetBeforeASpentOne(t *testing.T) {
+	t.Parallel()
+	perHour := domain.RateLimit{Events: 1, Per: time.Hour}
+	perMinute := domain.RateLimit{Events: 1, Per: time.Minute}
+	m, c := newMemory(2)
+
+	m.Allow(keyB, perHour) // used first, still spent an hour later
+	c.at = c.at.Add(time.Second)
+	m.Allow(keyA, perMinute) // used last, but full again a minute later
+	c.at = c.at.Add(2 * time.Minute)
+	m.Allow(keyC, perHour) // the map is full: the full budget goes, not the oldest
+
+	if ok, _ := m.Allow(keyB, perHour); ok {
+		t.Error("a spent budget was forgotten while a full one could go")
 	}
 }

@@ -191,12 +191,16 @@ the use cases built here.
   - A typo never spends the budget.
   - A taken email does, which throttles probing for accounts through `user.email_taken`, and limits who
     can queue argon2id hashes.
-- Failures are counted only once they happen, so a person's own successful log-ins never lock them out.
-  The window is short because anyone can lock out an email by failing on purpose.
+- Only failures count: a log-in or a password change spends one event before the password is checked
+  and gives it back when it is right. Concurrent guesses therefore cannot all slip past an empty budget
+  while they wait for a hash *(changed after review)*. The window is short because anyone can lock out an
+  email by failing on purpose.
+- An IPv6 client counts by its /64 *(added after review)*.
 - **The rules live in the use cases, behind a port** (`port.RateLimiter`), so the pages and any later
   door share them. The doors pass the client IP in the input, the way they pass the user id.
-- **The adapter keeps its counters in memory** (token buckets, `golang.org/x/time/rate`).
-  - The number of keys is bounded, so a flood of addresses cannot exhaust memory.
+- **The adapter keeps its counters in memory** (token buckets that can give an event back).
+  - The number of keys is bounded, so a flood of addresses cannot exhaust memory. A full map first drops
+    budgets that have refilled, which loses nothing.
   - One install runs one process, so the counters need no database. A restart resets them (ADR, section 11).
 
 **Logging:** `info` on each state change and `warn` with the code on each refusal, as #9 does. Logs carry
@@ -239,7 +243,8 @@ user and token ids only: never an email, an IP, a password or a token.
 - 400: `percent.invalid`;
 - 401: `auth.invalid_credentials`;
 - 403: `auth.session_required` and `auth.signup_disabled`;
-- 404: `token.not_found`;
+- 404: `token.not_found` and `user.not_found` (an account deleted under a live credential, and the CLI's
+  unknown email);
 - 429: `auth.rate_limited`;
 - 422: every other new code.
 
@@ -325,7 +330,7 @@ Each one joins the `statuses` map in `api_test.go`.
   and the operations); the architecture README; `GLOSSARY.md` (session, personal access token, trusted
   proxy).
 - **Devlog** entry and `.env.example`. (`THIRD_PARTY_NOTICES.md` lists the vendored agent skills only, so
-  `golang.org/x/crypto` and `golang.org/x/time` need no entry there.)
+  `golang.org/x/crypto` needs no entry there.)
 - **PR body:** what was reused (`BasisPoints.Format`, `validText`, `finish` and `notFound`, `repo.inTx`,
   the status table) and `Closes #39`.
 

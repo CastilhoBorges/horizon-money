@@ -133,7 +133,7 @@ func (s *Accounts) signUp(ctx context.Context, in SignUpInput) (SignedIn, error)
 			return SignedIn{}, err
 		}
 	}
-	if err := s.allow(keySignUpIP+in.ClientIP.String(), domain.SignUpLimit); err != nil {
+	if err := s.allow(keySignUpIP+network(in.ClientIP), domain.SignUpLimit); err != nil {
 		return SignedIn{}, err
 	}
 	hash, err := s.cfg.Passwords.Hash(ctx, in.Password)
@@ -171,28 +171,33 @@ func (s *Accounts) LogIn(ctx context.Context, in LogInInput) (SignedIn, error) {
 }
 
 func (s *Accounts) logIn(ctx context.Context, in LogInInput) (SignedIn, error) {
-	if err := s.allow(keyLogInIP+in.ClientIP.String(), domain.LogInLimit); err != nil {
+	if err := s.allow(keyLogInIP+network(in.ClientIP), domain.LogInLimit); err != nil {
 		return SignedIn{}, err
 	}
 	email, err := domain.NormalizeEmail(in.Email)
 	if err != nil {
 		return SignedIn{}, domain.ErrInvalidCredentials
 	}
+	// The attempt is spent before the slow check and given back when the password is right, so
+	// concurrent guesses cannot all slip past an empty budget, and successes never count.
 	account := keyLogInAccount + strings.ToLower(email)
-	if err := s.check(account, domain.LogInFailureLimit); err != nil {
+	if err := s.allow(account, domain.LogInFailureLimit); err != nil {
 		return SignedIn{}, err
 	}
 
 	u, hash, err := s.repos().Users.ByEmail(ctx, email)
 	if err != nil && !errors.Is(err, port.ErrNotFound) {
+		s.cfg.Limiter.Refund(account, domain.LogInFailureLimit)
 		return SignedIn{}, fmt.Errorf("find the account: %w", err)
 	}
-	match, rehash, err := s.verify(ctx, hash, in.Password)
+	match, rehash, err := s.verify(ctx, u.ID, hash, in.Password)
+	if err != nil || match {
+		s.cfg.Limiter.Refund(account, domain.LogInFailureLimit)
+	}
 	if err != nil {
 		return SignedIn{}, err
 	}
 	if !match {
-		s.cfg.Limiter.Allow(account, domain.LogInFailureLimit)
 		return SignedIn{}, domain.ErrInvalidCredentials
 	}
 	if rehash {
@@ -212,9 +217,10 @@ func (s *Accounts) logIn(ctx context.Context, in LogInInput) (SignedIn, error) {
 	return out, err
 }
 
-// verify checks password against hash. An empty hash (no account, or an account without a password)
-// is checked against a dummy hash, so every failure costs the same time.
-func (s *Accounts) verify(ctx context.Context, hash, password string) (match, rehash bool, err error) {
+// verify checks password against the user's hash. An empty hash (no account, or an account without a
+// password) is checked against a dummy hash, so every failure costs the same time. A stored hash the
+// hasher cannot read is damaged data: it is logged here and answered as the server's fault.
+func (s *Accounts) verify(ctx context.Context, userID domain.ID, hash, password string) (match, rehash bool, err error) {
 	if hash == "" {
 		dummy, err := s.dummyHash(ctx)
 		if err != nil {
@@ -224,10 +230,24 @@ func (s *Accounts) verify(ctx context.Context, hash, password string) (match, re
 		return false, false, err
 	}
 	match, rehash, err = s.cfg.Passwords.Verify(ctx, hash, password)
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false, false, err // the caller went away while waiting for a hashing slot
+	}
 	if err != nil {
-		return false, false, fmt.Errorf("verify the password: %w", err)
+		s.log.ErrorContext(ctx, "accounts.password.unreadable", "user_id", userID.String(), "error", err)
+		return false, false, fmt.Errorf("%w: password hash", port.ErrCorrupt)
 	}
 	return match, rehash, nil
+}
+
+// network is the rate-limit key of a client address. An IPv6 client counts by its /64, which one host
+// usually holds whole, so rotating addresses inside it buys no new budget.
+func network(addr netip.Addr) string {
+	if addr.Is6() && !addr.Is4In6() {
+		prefix, _ := addr.Prefix(64)
+		return prefix.String()
+	}
+	return addr.Unmap().String()
 }
 
 func (s *Accounts) dummyHash(ctx context.Context) (string, error) {
@@ -415,19 +435,22 @@ func (s *Accounts) changePassword(ctx context.Context, userID domain.ID, change 
 		return err
 	}
 	account := keyPasswordAccount + userID.String()
-	if err := s.check(account, domain.PasswordFailureLimit); err != nil {
+	if err := s.allow(account, domain.PasswordFailureLimit); err != nil {
 		return err
 	}
 	hash, err := s.repos().Users.PasswordHash(ctx, userID)
 	if err != nil {
+		s.cfg.Limiter.Refund(account, domain.PasswordFailureLimit)
 		return notFound(err, domain.ErrUserNotFound)
 	}
-	match, _, err := s.verify(ctx, hash, change.Current)
+	match, _, err := s.verify(ctx, userID, hash, change.Current)
+	if err != nil || match {
+		s.cfg.Limiter.Refund(account, domain.PasswordFailureLimit)
+	}
 	if err != nil {
 		return err
 	}
 	if !match {
-		s.cfg.Limiter.Allow(account, domain.PasswordFailureLimit)
 		return domain.ErrPasswordIncorrect
 	}
 	return s.setPassword(ctx, userID, change.New, change.SessionID)
@@ -512,14 +535,6 @@ func (s *Accounts) RevokeToken(ctx context.Context, userID, tokenID domain.ID) e
 // allow spends one event of a rate-limit budget, or refuses with how long to wait.
 func (s *Accounts) allow(key string, limit domain.RateLimit) error {
 	if ok, wait := s.cfg.Limiter.Allow(key, limit); !ok {
-		return &RateLimitedError{Wait: wait}
-	}
-	return nil
-}
-
-// check refuses, spending nothing, while a budget is empty.
-func (s *Accounts) check(key string, limit domain.RateLimit) error {
-	if wait := s.cfg.Limiter.Check(key, limit); wait > 0 {
 		return &RateLimitedError{Wait: wait}
 	}
 	return nil

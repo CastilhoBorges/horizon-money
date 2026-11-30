@@ -23,7 +23,8 @@ type RateLimiter interface {
 	// Allow spends one event of key's budget under limit when there is one, and otherwise reports how
 	// long to wait before the next event fits.
 	Allow(key string, limit domain.RateLimit) (ok bool, wait time.Duration)
-	// Check reports, without spending anything, how long to wait before key's budget has an event left;
-	// zero means it has one now.
-	Check(key string, limit domain.RateLimit) (wait time.Duration)
+	// Refund gives back one event spent on something that turned out not to count. A use case spends
+	// before a slow check (a password hash) and refunds when it passes, so concurrent attempts cannot all
+	// slip past an empty budget.
+	Refund(key string, limit domain.RateLimit)
 }

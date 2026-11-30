@@ -39,3 +39,7 @@
   `Set-Cookie` on every API response.
 - `COOKIE_SECURE=false` in `.env.example` would follow anyone who copies it into an https install. The
   start-up check against `APP_BASE_URL` turns that mistake into a clear error.
+- The review found that counting a failure only after the hash let concurrent guesses pass an empty
+  budget. Spending first and refunding on success closes it, and needed a limiter that can refund.
+- A `go build ./cmd/horizon-money` run inside `apps/api` writes the binary there; one was committed by
+  mistake. The path is now ignored.

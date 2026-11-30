@@ -14,7 +14,7 @@ ADR-0021 (rate limits and the client IP).
 | `internal/port/repository.go` | `Users` (with the password hash kept out of `domain.User`), `Sessions`, `AccessTokens` |
 | `internal/app/accounts.go` | the `Accounts` service: every account use case |
 | `internal/adapter/argon2id/` | argon2id hashing as PHC strings, at most four at a time |
-| `internal/adapter/ratelimit/` | token buckets in memory, at most 10,000 keys |
+| `internal/adapter/ratelimit/` | token buckets in memory that can refund an event, at most 10,000 keys |
 | `internal/adapter/postgres/sessions.go`, `access_tokens.go` | the credential repositories |
 | `internal/adapter/httpapi/credentials.go` | `Credentials` (the production authenticator) and `SessionCookie` |
 | `internal/adapter/httpapi/clientip.go` | `ClientIP`, the address behind `TRUSTED_PROXIES` |
@@ -45,8 +45,9 @@ Session and token times come from the `Clock`, so tests can move them.
 | `ResetPassword` | `horizon-money users reset-password <email>` | prints a new random password; ends every session; keeps tokens |
 
 **Rate limits.** The use cases spend budgets through `port.RateLimiter`, keyed by what they count:
-`signup-ip:`, `login-ip:`, `login-account:`, `password-account:` and `token-account:`. Failures spend
-only once they happen. A refusal is a `*app.RateLimitedError`: its code is `auth.rate_limited`, and it
+`signup-ip:`, `login-ip:`, `login-account:`, `password-account:` and `token-account:`. An IPv6 address
+counts by its /64. A log-in or a password change spends before the password is checked and refunds when
+it is right, so only failures count, even when guesses arrive together. A refusal is a `*app.RateLimitedError`: its code is `auth.rate_limited`, and it
 carries the wait, which HTTP sends as `Retry-After`.
 
 ## A request, from the credential's side
