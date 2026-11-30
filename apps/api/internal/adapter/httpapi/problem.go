@@ -40,16 +40,23 @@ func newProblem(status int, code string) *Problem {
 
 // Codes whose status is not the 422 every other broken rule gets.
 var codeStatus = map[string]int{
-	domain.ErrInvalidID.Code:     http.StatusBadRequest,
-	domain.ErrInvalidDate.Code:   http.StatusBadRequest,
-	domain.ErrInvalidMonth.Code:  http.StatusBadRequest,
-	domain.ErrInvalidYear.Code:   http.StatusBadRequest,
-	domain.ErrInvalidAmount.Code: http.StatusBadRequest,
+	domain.ErrInvalidID.Code:      http.StatusBadRequest,
+	domain.ErrInvalidDate.Code:    http.StatusBadRequest,
+	domain.ErrInvalidMonth.Code:   http.StatusBadRequest,
+	domain.ErrInvalidYear.Code:    http.StatusBadRequest,
+	domain.ErrInvalidAmount.Code:  http.StatusBadRequest,
+	domain.ErrInvalidPercent.Code: http.StatusBadRequest,
+
+	domain.ErrInvalidCredentials.Code: http.StatusUnauthorized,
+	domain.ErrSignUpDisabled.Code:     http.StatusForbidden,
+	domain.ErrRateLimited.Code:        http.StatusTooManyRequests,
 
 	domain.ErrWorkspaceNotFound.Code: http.StatusNotFound,
 	domain.ErrMovementNotFound.Code:  http.StatusNotFound,
 	domain.ErrTransferNotFound.Code:  http.StatusNotFound,
 	domain.ErrTagNotFound.Code:       http.StatusNotFound,
+	domain.ErrTokenNotFound.Code:     http.StatusNotFound,
+	domain.ErrUserNotFound.Code:      http.StatusNotFound,
 
 	domain.ErrTagNameTaken.Code:          http.StatusConflict,
 	domain.ErrEmailTaken.Code:            http.StatusConflict,
