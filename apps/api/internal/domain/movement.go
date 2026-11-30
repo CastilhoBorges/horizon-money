@@ -13,6 +13,14 @@ const (
 	TypeCard    MovementType = "card"
 )
 
+// ValidateFilter accepts the empty type, which filters nothing, or one of the five movement types.
+func (t MovementType) ValidateFilter() error {
+	if t != "" && !t.isValid() {
+		return ErrUnknownMovementType
+	}
+	return nil
+}
+
 func (t MovementType) isValid() bool {
 	switch t {
 	case TypeIncome, TypeExpense, TypeDaily, TypeSaving, TypeCard:

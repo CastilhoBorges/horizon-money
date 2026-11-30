@@ -1,0 +1,2543 @@
+{
+  "components": {
+    "schemas": {
+      "BalanceScaleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "comfortable": {
+            "description": "The lowest balance rated comfortable.",
+            "type": "string"
+          },
+          "critical": {
+            "description": "The lowest balance rated negative; below it a day is critical.",
+            "type": "string"
+          },
+          "low": {
+            "description": "The lowest balance rated ok; from zero up to it a day is low.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comfortable",
+          "low",
+          "critical"
+        ],
+        "type": "object"
+      },
+      "BalanceScaleStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "comfortable": {
+            "type": "string"
+          },
+          "critical": {
+            "type": "string"
+          },
+          "low": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CalculationsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "average_daily": {
+            "description": "Daily spending per elapsed day; null when no day has elapsed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "card": {
+            "type": "string"
+          },
+          "cost_label": {
+            "description": "within_income or above_income.",
+            "type": "string"
+          },
+          "cost_of_living": {
+            "type": "string"
+          },
+          "daily": {
+            "type": "string"
+          },
+          "elapsed_days": {
+            "description": "The days average_daily divides by.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "forecast_days": {
+            "description": "The days after today that carry the forecast.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "forecast_remaining": {
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
+          "performance": {
+            "description": "Income minus every cost and the remaining forecast.",
+            "type": "string"
+          },
+          "performance_label": {
+            "description": "money_left or short.",
+            "type": "string"
+          },
+          "saving": {
+            "type": "string"
+          },
+          "savings_band": {
+            "description": "below, within or above the caller's target band; null when there is no rate.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "savings_rate": {
+            "description": "Savings as a percent of income, such as 27.14; null when there is no income.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transfers_in": {
+            "type": "string"
+          },
+          "transfers_out": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card",
+          "transfers_in",
+          "transfers_out",
+          "forecast_days",
+          "forecast_remaining",
+          "elapsed_days",
+          "performance",
+          "performance_label",
+          "savings_rate",
+          "savings_band",
+          "cost_of_living",
+          "cost_label",
+          "average_daily"
+        ],
+        "type": "object"
+      },
+      "CategoryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "monthly_amount": {
+            "examples": [
+              "1000.00"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "monthly_amount"
+        ],
+        "type": "object"
+      },
+      "CreateMovementInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Above zero. For installments, the total, split into equal parts with the remainder on the last.",
+            "examples": [
+              "45.90"
+            ],
+            "type": "string"
+          },
+          "date": {
+            "description": "The day of a one-off, or the first occurrence of a series. A one-off before the workspace's initial balance date is refused; a series may start before it.",
+            "examples": [
+              "2026-11-03"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "description": "Up to 100 characters.",
+            "type": "string"
+          },
+          "repetition": {
+            "$ref": "#/components/schemas/RepetitionStruct"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "income, expense, daily, saving or card. The type gives the sign: income adds, every other type subtracts.",
+            "examples": [
+              "expense"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "amount",
+          "date"
+        ],
+        "type": "object"
+      },
+      "CreateTagInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "examples": [
+              "blue"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique per user, ignoring case.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "CreateTransferInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_received": {
+            "description": "In the destination workspace's currency; optional when both share a currency, then it equals amount_sent.",
+            "examples": [
+              "90.00"
+            ],
+            "type": "string"
+          },
+          "amount_sent": {
+            "description": "In the source workspace's currency.",
+            "examples": [
+              "500.00"
+            ],
+            "type": "string"
+          },
+          "date": {
+            "description": "YYYY-MM-DD; not before either workspace's start date.",
+            "examples": [
+              "2026-11-20"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "from_workspace_id": {
+            "description": "A workspace of the caller.",
+            "type": "string"
+          },
+          "to_workspace_id": {
+            "description": "Another workspace of the caller.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_workspace_id",
+          "to_workspace_id",
+          "amount_sent",
+          "date"
+        ],
+        "type": "object"
+      },
+      "CreateWorkspaceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "description": "ISO 4217 code.",
+            "examples": [
+              "BRL"
+            ],
+            "type": "string"
+          },
+          "initial_balance": {
+            "description": "Today's balance, or the balance at the start of initial_balance_date.",
+            "examples": [
+              "250.00"
+            ],
+            "type": "string"
+          },
+          "initial_balance_date": {
+            "description": "D0 (YYYY-MM-DD); today in the user's timezone when left out.",
+            "examples": [
+              "2026-11-01"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "currency",
+          "initial_balance"
+        ],
+        "type": "object"
+      },
+      "DayBody": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "checked": {
+            "description": "Whether the day was marked as reviewed.",
+            "type": "boolean"
+          },
+          "daily": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "end_balance": {
+            "type": "string"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "forecast": {
+            "description": "The daily forecast, which counts on days after today only.",
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
+          "is_weekend": {
+            "type": "boolean"
+          },
+          "saving": {
+            "type": "string"
+          },
+          "status": {
+            "description": "comfortable, ok, low, negative or critical, on the workspace's balance scale.",
+            "type": "string"
+          },
+          "transfers_in": {
+            "type": "string"
+          },
+          "transfers_out": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card",
+          "transfers_in",
+          "transfers_out",
+          "forecast",
+          "end_balance",
+          "is_weekend",
+          "status",
+          "checked"
+        ],
+        "type": "object"
+      },
+      "DayDetailOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/DayBody"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/LineBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/DayTransferBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "day",
+          "movements",
+          "transfers"
+        ],
+        "type": "object"
+      },
+      "DayTransferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "In this workspace's currency.",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "description": "in when the money arrives in this workspace, out when it leaves.",
+            "type": "string"
+          },
+          "other_workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "transfer_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transfer_id",
+          "direction",
+          "amount",
+          "other_workspace_id",
+          "description"
+        ],
+        "type": "object"
+      },
+      "DaysOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "days"
+        ],
+        "type": "object"
+      },
+      "ForecastBody": {
+        "additionalProperties": false,
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "daily_value": {
+            "description": "The sum of the monthly amounts divided by the divisor, applied to every day after today.",
+            "type": "string"
+          },
+          "forecast_divisor": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "forecast_divisor",
+          "daily_value",
+          "categories"
+        ],
+        "type": "object"
+      },
+      "LineBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "movement_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "occurrence": {
+            "description": "For a series: the date it produced, which addresses this occurrence in an edit or delete.",
+            "format": "date",
+            "type": "string"
+          },
+          "part": {
+            "description": "The installment number, as in 3/12.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "parts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "movement_id",
+          "date",
+          "type",
+          "amount",
+          "description",
+          "tag_ids"
+        ],
+        "type": "object"
+      },
+      "ListMovementsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/LineBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_offset": {
+            "description": "The offset of the next page; absent on the last page.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "movements"
+        ],
+        "type": "object"
+      },
+      "ListTagsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "tags": {
+            "description": "Sorted by name, ignoring case.",
+            "items": {
+              "$ref": "#/components/schemas/TagBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "tags"
+        ],
+        "type": "object"
+      },
+      "ListWorkspacesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "workspaces"
+        ],
+        "type": "object"
+      },
+      "MonthSummaryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_forecast": {
+            "description": "The daily value of the forecast, to compare with average_daily.",
+            "type": "string"
+          },
+          "month": {
+            "examples": [
+              "2026-11"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "daily_forecast"
+        ],
+        "type": "object"
+      },
+      "MonthSummaryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "type": "object"
+      },
+      "MovementBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "The amount of the one-off or of every occurrence; for installments, of every part but the last.",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "description": "The one-off's day, or the series' first occurrence.",
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "repetition": {
+            "$ref": "#/components/schemas/RepetitionBody",
+            "description": "Present for a series only."
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "income, expense, daily, saving or card.",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "type",
+          "amount",
+          "currency",
+          "date",
+          "description",
+          "tag_ids"
+        ],
+        "type": "object"
+      },
+      "Problem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Stable error code, such as movement.amount_not_positive.",
+            "examples": [
+              "workspace.not_found"
+            ],
+            "type": "string"
+          },
+          "errors": {
+            "description": "What exactly was refused, when there is more to say.",
+            "items": {
+              "$ref": "#/components/schemas/ProblemDetail"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "The HTTP status.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The HTTP status text.",
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank; the code says what went wrong.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "type": "object"
+      },
+      "ProblemDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "location": {
+            "description": "Where: a request field (body.name) or a record (movements/\u003cid\u003e).",
+            "type": "string"
+          },
+          "message": {
+            "description": "What: a validation message, or the record's date.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RepetitionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "end_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "first_part": {
+            "description": "The part number of the first occurrence of this series.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "frequency": {
+            "description": "daily, weekly, monthly or installments.",
+            "type": "string"
+          },
+          "installments": {
+            "description": "The part count N of an installments purchase.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "last_amount": {
+            "description": "The last part, which takes the remainder of the total.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frequency"
+        ],
+        "type": "object"
+      },
+      "RepetitionStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "end_date": {
+            "description": "Optional last day of a daily, weekly or monthly series.",
+            "type": "string"
+          },
+          "frequency": {
+            "description": "none, daily, weekly, monthly or installments.",
+            "type": "string"
+          },
+          "installments": {
+            "description": "2–360 parts, for installments.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "frequency"
+        ],
+        "type": "object"
+      },
+      "ReplaceForecastInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "categories": {
+            "description": "The whole new set; an empty list clears the forecast.",
+            "items": {
+              "$ref": "#/components/schemas/CategoryBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "type": "object"
+      },
+      "TagBody": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "description": "One of gray, blue, yellow, green, red, purple, pink, brown.",
+            "examples": [
+              "blue"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "TagSummaryRow": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tag_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag_id",
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "TagTotalsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "daily": {
+            "type": "string"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
+          "saving": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card"
+        ],
+        "type": "object"
+      },
+      "TagsSummaryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "tags": {
+            "description": "The tags with a movement in the month, by name. A movement with several tags counts under each.",
+            "items": {
+              "$ref": "#/components/schemas/TagSummaryRow"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "untagged": {
+            "$ref": "#/components/schemas/TagTotalsBody"
+          }
+        },
+        "required": [
+          "currency",
+          "month",
+          "tags",
+          "untagged"
+        ],
+        "type": "object"
+      },
+      "TransferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_received": {
+            "description": "In the destination workspace's currency.",
+            "examples": [
+              "90.00"
+            ],
+            "type": "string"
+          },
+          "amount_sent": {
+            "description": "In the source workspace's currency.",
+            "examples": [
+              "500.00"
+            ],
+            "type": "string"
+          },
+          "currency_received": {
+            "examples": [
+              "USD"
+            ],
+            "type": "string"
+          },
+          "currency_sent": {
+            "examples": [
+              "BRL"
+            ],
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "from_workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to_workspace_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "from_workspace_id",
+          "to_workspace_id",
+          "amount_sent",
+          "currency_sent",
+          "amount_received",
+          "currency_received",
+          "date",
+          "description"
+        ],
+        "type": "object"
+      },
+      "UpdateMovementInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "For installments, the value per part from the occurrence on.",
+            "type": "string"
+          },
+          "date": {
+            "description": "With following or all, the series' rule follows the new date.",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "description": "Not with scope this: one occurrence keeps the series' type.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateWorkspaceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "description": "Archived workspaces leave the lists by default.",
+            "type": "boolean"
+          },
+          "balance_scale": {
+            "$ref": "#/components/schemas/BalanceScaleStruct"
+          },
+          "currency": {
+            "description": "Only while the workspace has no movements or transfers; stored amounts keep their written numbers.",
+            "type": "string"
+          },
+          "forecast_divisor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "initial_balance": {
+            "type": "string"
+          },
+          "initial_balance_date": {
+            "description": "Moving it later is refused while a one-off movement or a transfer would fall before it.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkspaceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "balance_scale": {
+            "$ref": "#/components/schemas/BalanceScaleBody"
+          },
+          "currency": {
+            "examples": [
+              "BRL"
+            ],
+            "type": "string"
+          },
+          "forecast_divisor": {
+            "description": "Days (28–31) the monthly forecast is divided by.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "initial_balance": {
+            "description": "The balance at the start of the initial balance date.",
+            "examples": [
+              "250.00"
+            ],
+            "type": "string"
+          },
+          "initial_balance_date": {
+            "description": "D0, the first day the workspace tracks.",
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "currency",
+          "initial_balance",
+          "initial_balance_date",
+          "forecast_divisor",
+          "balance_scale",
+          "archived"
+        ],
+        "type": "object"
+      },
+      "YearSummaryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "months": {
+            "description": "The 12 months; future months are projections that include the forecast.",
+            "items": {
+              "$ref": "#/components/schemas/MonthSummaryBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CalculationsBody",
+            "description": "The year's calculations, computed from the sums of its months."
+          },
+          "year": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "year",
+          "months",
+          "totals"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "description": "A personal access token or an OAuth access token.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Personal-finance forecasting: workspaces, movements, transfers and the day-by-day balance. Amounts are decimal strings in the workspace's currency; dates are YYYY-MM-DD.",
+    "title": "Horizon Money API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/movements/{id}": {
+      "delete": {
+        "operationId": "delete-movement",
+        "parameters": [
+          {
+            "description": "The movement id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The movement id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+            "explode": false,
+            "in": "query",
+            "name": "occurrence",
+            "schema": {
+              "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: this, following or all.",
+            "explode": false,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "description": "For a series: this, following or all.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a movement, or occurrences of a series",
+        "tags": [
+          "Movements"
+        ]
+      },
+      "get": {
+        "operationId": "get-movement",
+        "parameters": [
+          {
+            "description": "The movement id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The movement id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a movement or a series",
+        "tags": [
+          "Movements"
+        ]
+      },
+      "patch": {
+        "operationId": "update-movement",
+        "parameters": [
+          {
+            "description": "The movement id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The movement id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+            "explode": false,
+            "in": "query",
+            "name": "occurrence",
+            "schema": {
+              "description": "For a series: the date the series produced for the occurrence (its original date, as the lists return it).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "For a series: this, following or all.",
+            "explode": false,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "description": "For a series: this, following or all.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMovementInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a movement, or occurrences of a series",
+        "tags": [
+          "Movements"
+        ]
+      }
+    },
+    "/api/v1/tags": {
+      "get": {
+        "operationId": "list-tags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTagsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List tags",
+        "tags": [
+          "Tags"
+        ]
+      },
+      "post": {
+        "operationId": "create-tag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a tag",
+        "tags": [
+          "Tags"
+        ]
+      }
+    },
+    "/api/v1/transfers": {
+      "post": {
+        "operationId": "create-transfer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransferInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a transfer between two workspaces",
+        "tags": [
+          "Transfers"
+        ]
+      }
+    },
+    "/api/v1/transfers/{id}": {
+      "delete": {
+        "operationId": "delete-transfer",
+        "parameters": [
+          {
+            "description": "The transfer id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The transfer id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a transfer",
+        "tags": [
+          "Transfers"
+        ]
+      },
+      "get": {
+        "operationId": "get-transfer",
+        "parameters": [
+          {
+            "description": "The transfer id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The transfer id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a transfer",
+        "tags": [
+          "Transfers"
+        ]
+      }
+    },
+    "/api/v1/workspaces": {
+      "get": {
+        "operationId": "list-workspaces",
+        "parameters": [
+          {
+            "description": "Also list archived workspaces.",
+            "explode": false,
+            "in": "query",
+            "name": "include_archived",
+            "schema": {
+              "description": "Also list archived workspaces.",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWorkspacesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List workspaces",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "post": {
+        "operationId": "create-workspace",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a workspace",
+        "tags": [
+          "Workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}": {
+      "delete": {
+        "operationId": "delete-workspace",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a workspace with its movements",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "get": {
+        "operationId": "get-workspace",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a workspace",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "patch": {
+        "operationId": "update-workspace",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspaceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a workspace",
+        "tags": [
+          "Workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/days": {
+      "get": {
+        "operationId": "get-month-table",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The month, YYYY-MM.",
+            "explode": false,
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "The month, YYYY-MM.",
+              "examples": [
+                "2026-11"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Keep only this movement type's total in each row; the end balances stay the full balance.",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Keep only this movement type's total in each row; the end balances stay the full balance.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The balance table of a month",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/days/{date}": {
+      "get": {
+        "operationId": "get-day",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The day, YYYY-MM-DD.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "The day, YYYY-MM-DD.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this movement type, in the row's totals and the movement lines.",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Only this movement type, in the row's totals and the movement lines.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayDetailOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The detail of a day",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/days/{date}/check": {
+      "delete": {
+        "operationId": "uncheck-day",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The day, YYYY-MM-DD.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "The day, YYYY-MM-DD.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Clear a day's checked mark",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "put": {
+        "operationId": "check-day",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The day, YYYY-MM-DD.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "The day, YYYY-MM-DD.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a day as checked",
+        "tags": [
+          "Workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/forecast": {
+      "get": {
+        "operationId": "get-forecast",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the daily forecast",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "put": {
+        "operationId": "set-forecast",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceForecastInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the forecast categories",
+        "tags": [
+          "Workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/horizon": {
+      "get": {
+        "operationId": "get-horizon",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The first month, YYYY-MM; the current month when left out.",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "description": "The first month, YYYY-MM; the current month when left out.",
+              "examples": [
+                "2026-11"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many months, 1–12; 3 when left out (domain.DefaultHorizonMonths, pinned by a test).",
+            "explode": false,
+            "in": "query",
+            "name": "months",
+            "schema": {
+              "default": 3,
+              "description": "How many months, 1–12; 3 when left out (domain.DefaultHorizonMonths, pinned by a test).",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The balance table over the coming months",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/months/{month}": {
+      "get": {
+        "operationId": "get-month-summary",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The month, YYYY-MM.",
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "The month, YYYY-MM.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthSummaryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The summary of a month",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/movements": {
+      "get": {
+        "operationId": "list-movements",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day, inclusive. Days before the initial balance date never count.",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "First day, inclusive. Days before the initial balance date never count.",
+              "examples": [
+                "2026-11-01"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, inclusive.",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "Last day, inclusive.",
+              "examples": [
+                "2026-11-30"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this movement type.",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Only this movement type.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only movements with this tag.",
+            "explode": false,
+            "in": "query",
+            "name": "tag_id",
+            "schema": {
+              "description": "Only movements with this tag.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, 1–200; 50 when left out.",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "description": "Page size, 1–200; 50 when left out.",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Lines to skip; the previous page's next_offset.",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "description": "Lines to skip; the previous page's next_offset.",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMovementsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the movements of a date range",
+        "tags": [
+          "Movements"
+        ]
+      },
+      "post": {
+        "operationId": "create-movement",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMovementInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Log a movement or a series",
+        "tags": [
+          "Movements"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/tags-summary": {
+      "get": {
+        "operationId": "get-tags-summary",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The month, YYYY-MM.",
+            "explode": false,
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "The month, YYYY-MM.",
+              "examples": [
+                "2026-11"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsSummaryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The totals of a month per tag",
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{id}/years/{year}": {
+      "get": {
+        "operationId": "get-year-summary",
+        "parameters": [
+          {
+            "description": "The workspace id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The workspace id.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The year, YYYY.",
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "description": "The year, YYYY.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearSummaryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The summary of a year",
+        "tags": [
+          "Views"
+        ]
+      }
+    }
+  }
+}

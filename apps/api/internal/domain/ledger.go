@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 // The horizon's length in months (§4.9): the current month and the next two by default.
 const (
 	DefaultHorizonMonths = 3
@@ -46,6 +48,32 @@ func (t *Totals) sum(o Totals) {
 	t.Daily += o.Daily
 	t.Saving += o.Saving
 	t.Card += o.Card
+}
+
+// Only keeps the total of one movement type and zeroes the rest. An empty type keeps every total.
+func (t Totals) Only(kind MovementType) Totals {
+	if kind == "" {
+		return t
+	}
+	var out Totals
+	out.add(kind, t.of(kind))
+	return out
+}
+
+func (t Totals) of(kind MovementType) Amount {
+	switch kind {
+	case TypeIncome:
+		return t.Income
+	case TypeExpense:
+		return t.Expense
+	case TypeDaily:
+		return t.Daily
+	case TypeSaving:
+		return t.Saving
+	case TypeCard:
+		return t.Card
+	}
+	return 0
 }
 
 // net is what the movements do to the balance: income in, everything else out.
@@ -171,33 +199,21 @@ func NewLedger(w Workspace, categories []ForecastCategory, movements []Movement,
 	}
 	l := Ledger{Start: w.Start, InitialBalance: w.InitialBalance, DailyForecast: daily, Scale: w.Scale}
 
-	for _, m := range movements {
-		if m.WorkspaceID != w.ID {
-			continue
-		}
-		if m.Series == nil {
-			if inRange(m.Entry.Date, w.Start, to) {
-				l.Entries = append(l.Entries, m.Entry)
-			}
-			continue
-		}
-		if err := m.Series.Validate(); err != nil {
-			return Ledger{}, err
-		}
-		for _, o := range m.Series.Expand(w.Start, to, exceptionsOf(edits[m.ID])) {
-			l.Entries = append(l.Entries, Entry{Date: o.Date, Type: m.Series.Type, Amount: o.Amount})
-		}
+	own := slices.DeleteFunc(slices.Clone(movements), func(m Movement) bool { return m.WorkspaceID != w.ID })
+	lines, err := MovementLines(own, edits, w.Start, to)
+	if err != nil {
+		return Ledger{}, err
+	}
+	for _, line := range lines {
+		l.Entries = append(l.Entries, Entry{Date: line.Date, Type: line.Type, Amount: line.Amount})
 	}
 
 	for _, t := range transfers {
 		if !inRange(t.Date, w.Start, to) {
 			continue
 		}
-		switch w.ID {
-		case t.FromWorkspaceID:
-			l.Transfers = append(l.Transfers, TransferLeg{Date: t.Date, Amount: t.AmountSent})
-		case t.ToWorkspaceID:
-			l.Transfers = append(l.Transfers, TransferLeg{Date: t.Date, Amount: t.AmountReceived, Incoming: true})
+		if leg, _, ok := t.Leg(w.ID); ok {
+			l.Transfers = append(l.Transfers, leg)
 		}
 	}
 	return l, nil
@@ -212,4 +228,16 @@ func exceptionsOf(edits []OccurrenceEdit) map[Date]Exception {
 		out[e.Original] = e.Exception
 	}
 	return out
+}
+
+// Leg is the side of the transfer that the workspace sees, in its currency, with the id of the workspace on
+// the other side. It is false when the workspace is not part of the transfer.
+func (t Transfer) Leg(workspaceID ID) (leg TransferLeg, other ID, ok bool) {
+	switch workspaceID {
+	case t.FromWorkspaceID:
+		return TransferLeg{Date: t.Date, Amount: t.AmountSent}, t.ToWorkspaceID, true
+	case t.ToWorkspaceID:
+		return TransferLeg{Date: t.Date, Amount: t.AmountReceived, Incoming: true}, t.FromWorkspaceID, true
+	}
+	return TransferLeg{}, ID{}, false
 }

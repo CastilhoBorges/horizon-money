@@ -64,3 +64,23 @@ func (a Amount) Format(c Currency) string {
 	cut := len(digits) - c.scale
 	return sign + digits[:cut] + "." + digits[cut:]
 }
+
+// Rescale keeps the written number of an amount while its currency changes, as when a workspace with no
+// data changes currency: 250.00 BRL becomes 250.00 USD and 2,000.00 BRL becomes 2,000 JPY. It is not a
+// conversion and never rounds: an amount with more decimals than the new currency has is refused.
+func (a Amount) Rescale(from, to Currency) (Amount, error) {
+	value := a
+	for range from.scale - to.scale {
+		if value%10 != 0 {
+			return 0, ErrTooManyDecimals
+		}
+		value /= 10
+	}
+	for range to.scale - from.scale {
+		if value > MaxAmount/10 || value < -MaxAmount/10 {
+			return 0, ErrAmountTooLarge
+		}
+		value *= 10
+	}
+	return value, withinRange(value)
+}

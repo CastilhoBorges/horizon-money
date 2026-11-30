@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres/sqlcgen"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
@@ -40,7 +39,7 @@ func (r checkedDays) List(ctx context.Context, userID, workspaceID domain.ID, fr
 	for _, row := range rows {
 		day, err := fromDate(row)
 		if err != nil {
-			return nil, r.fail(ctx, "read", fmt.Errorf("corrupt row: %w", err), "workspace_id", workspaceID.String())
+			return nil, r.fail(ctx, "read", corrupt("row", err), "workspace_id", workspaceID.String())
 		}
 		out = append(out, day)
 	}

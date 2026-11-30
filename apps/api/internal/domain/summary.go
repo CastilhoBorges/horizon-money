@@ -1,9 +1,21 @@
 package domain
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // BasisPoints is a rate in hundredths of a percent: 2714 is 27.14%.
 type BasisPoints int64
+
+// Format writes the rate as a percent with two decimals, such as "27.14".
+func (b BasisPoints) Format() string {
+	sign := ""
+	if b < 0 {
+		sign, b = "-", -b
+	}
+	return fmt.Sprintf("%s%d.%02d", sign, b/100, b%100)
+}
 
 // fullRate is 100% in basis points.
 const fullRate = 10_000

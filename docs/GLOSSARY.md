@@ -34,6 +34,8 @@ identifiers, API fields, MCP tool names and docs.
 | escopo da edição | `scope` | `this`, `following` or `all` occurrences |
 | grupo da série | `series group` | The series a `following` split produced, edited together by `all` |
 | ocorrência editada | `occurrence edit` | One occurrence of a series deleted or overridden; a full snapshot, stored as an exception |
+| data original | `occurrence` (original date) | The date the series produced for an occurrence; with the movement id, it addresses the occurrence in an edit or delete |
+| metade | `half` | One movement of a series group; a `following` split ends one half and starts another |
 
 ## Forecast and calculations
 
@@ -55,6 +57,7 @@ identifiers, API fields, MCP tool names and docs.
 | visão consolidada | `consolidated view` | Every workspace's balance in the main currency |
 | cotação | `rate` | BCB PTAX closing rate, cached per currency and date |
 | — | `ledger` | A workspace's settings, movements and transfers as the domain reads them to compute views |
+| — | `movement line` | One movement as it counts on a date: a one-off, or an occurrence with its edit applied |
 
 ## Platform
 

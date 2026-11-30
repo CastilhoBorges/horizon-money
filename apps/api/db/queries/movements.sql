@@ -84,6 +84,10 @@ set deleted = excluded.deleted, date = excluded.date, amount = excluded.amount,
     description = excluded.description, updated_at = now()
 where movement_exceptions.user_id = excluded.user_id;
 
+-- name: DeleteMovementExceptions :exec
+-- Their tags go with them (on delete cascade).
+delete from movement_exceptions where movement_id = @movement_id and user_id = @user_id;
+
 -- name: DeleteExceptionTags :exec
 delete from movement_exception_tags
 where movement_id = @movement_id and original_date = @original_date and user_id = @user_id;

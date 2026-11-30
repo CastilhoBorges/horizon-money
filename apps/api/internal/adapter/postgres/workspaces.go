@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres/sqlcgen"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
@@ -75,7 +74,12 @@ func (r workspaces) SetArchived(ctx context.Context, userID, id domain.ID, archi
 }
 
 func (r workspaces) Delete(ctx context.Context, userID, id domain.ID) error {
-	n, err := r.q.DeleteWorkspace(ctx, sqlcgen.DeleteWorkspaceParams{ID: toUUID(id), UserID: toUUID(userID)})
+	var n int64
+	// A savepoint, so the refusal below leaves an outer transaction usable.
+	err := r.inTx(ctx, func(q *sqlcgen.Queries) (err error) {
+		n, err = q.DeleteWorkspace(ctx, sqlcgen.DeleteWorkspaceParams{ID: toUUID(id), UserID: toUUID(userID)})
+		return err
+	})
 	if violates(err, foreignKeyViolation, "transfers_from_workspace_fkey") || violates(err, foreignKeyViolation, "transfers_to_workspace_fkey") {
 		return domain.ErrWorkspaceHasTransfers
 	}
@@ -137,5 +141,16 @@ func (r workspaces) toWorkspace(ctx context.Context, row sqlcgen.Workspace) (dom
 			}, nil
 		}
 	}
-	return domain.Workspace{}, r.fail(ctx, "read", fmt.Errorf("corrupt row: %w", err), "workspace_id", fromUUID(row.ID).String())
+	return domain.Workspace{}, r.fail(ctx, "read", corrupt("row", err), "workspace_id", fromUUID(row.ID).String())
+}
+
+func (r workspaces) HasData(ctx context.Context, userID, id domain.ID) (bool, error) {
+	if err := workspaceExists(ctx, r.q, userID, id); err != nil {
+		return false, r.done(ctx, "has_data", err, "workspace_id", id.String())
+	}
+	has, err := r.q.WorkspaceHasData(ctx, sqlcgen.WorkspaceHasDataParams{ID: toUUID(id), UserID: toUUID(userID)})
+	if err != nil {
+		return false, r.fail(ctx, "has_data", err, "workspace_id", id.String())
+	}
+	return has, nil
 }

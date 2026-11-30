@@ -60,6 +60,15 @@ jobs:
             exit 1
           fi
 
+      - name: OpenAPI document is fresh
+        run: |
+          go run ./cmd/horizon-money openapi openapi.json
+          if [ -n "$(git status --porcelain -- openapi.json)" ]; then
+            git diff --stat -- openapi.json
+            echo "::error::openapi.json is stale. Run 'pnpm gen' and commit the result."
+            exit 1
+          fi
+
   integration:
     name: Integration
     runs-on: ubuntu-latest

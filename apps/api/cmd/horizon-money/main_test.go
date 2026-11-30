@@ -4,10 +4,14 @@ import (
 	"bytes"
 	"context"
 	"net"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 )
 
 func freePort(t *testing.T) int {
@@ -71,5 +75,34 @@ func TestHealthcheckFailsWhenNothingListens(t *testing.T) {
 	}
 	if err := run(context.Background(), []string{"healthcheck"}, getenv, &bytes.Buffer{}); err == nil {
 		t.Fatal("healthcheck error = nil with no server, want an error")
+	}
+}
+
+func TestRunOpenAPIWritesTheDocument(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "openapi.json")
+	// No configuration at all: the document needs neither a database nor a port.
+	if err := run(context.Background(), []string{"openapi", path}, func(string) string { return "" }, &bytes.Buffer{}); err != nil {
+		t.Fatalf("run(openapi) error = %v", err)
+	}
+	got, err := os.ReadFile(path) //nolint:gosec // the test's own temporary file
+	if err != nil {
+		t.Fatalf("read the written document: %v", err)
+	}
+	want, err := httpapi.OpenAPI()
+	if err != nil {
+		t.Fatalf("OpenAPI() error = %v", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Error("the written document differs from httpapi.OpenAPI()")
+	}
+}
+
+func TestRunOpenAPINeedsAPath(t *testing.T) {
+	t.Parallel()
+
+	if err := run(context.Background(), []string{"openapi"}, func(string) string { return "" }, &bytes.Buffer{}); err == nil {
+		t.Fatal("run(openapi) without a path error = nil, want an error")
 	}
 }

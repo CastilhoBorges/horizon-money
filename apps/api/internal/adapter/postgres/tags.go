@@ -11,7 +11,12 @@ import (
 type tags struct{ repo }
 
 func (r tags) Create(ctx context.Context, userID domain.ID, t port.NewTag) (domain.Tag, error) {
-	row, err := r.q.CreateTag(ctx, sqlcgen.CreateTagParams{UserID: toUUID(userID), Name: t.Name, Color: string(t.Color)})
+	var row sqlcgen.Tag
+	// A savepoint, so the refusal below leaves an outer transaction usable.
+	err := r.inTx(ctx, func(q *sqlcgen.Queries) (err error) {
+		row, err = q.CreateTag(ctx, sqlcgen.CreateTagParams{UserID: toUUID(userID), Name: t.Name, Color: string(t.Color)})
+		return err
+	})
 	if violates(err, uniqueViolation, "tags_user_id_name_key") {
 		return domain.Tag{}, domain.ErrTagNameTaken
 	}

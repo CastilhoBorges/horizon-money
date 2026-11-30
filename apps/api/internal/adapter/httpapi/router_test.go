@@ -12,7 +12,7 @@ import (
 func TestHealthzReportsOK(t *testing.T) {
 	t.Parallel()
 
-	router := httpapi.NewRouter()
+	router := httpapi.NewRouter(httpapi.Deps{Auth: httpapi.NoAccounts{}})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/healthz", nil))
 
@@ -30,7 +30,7 @@ func TestHealthzReportsOK(t *testing.T) {
 func TestHealthzRejectsOtherMethods(t *testing.T) {
 	t.Parallel()
 
-	router := httpapi.NewRouter()
+	router := httpapi.NewRouter(httpapi.Deps{Auth: httpapi.NoAccounts{}})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/healthz", nil))
 

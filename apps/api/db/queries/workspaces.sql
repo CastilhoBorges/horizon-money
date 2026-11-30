@@ -53,3 +53,11 @@ where workspace_id = @workspace_id and user_id = @user_id;
 -- name: CreateForecastCategory :exec
 insert into forecast_categories (user_id, workspace_id, name, monthly_amount)
 values (@user_id, @workspace_id, @name, @monthly_amount);
+
+-- name: WorkspaceHasData :one
+select exists (
+    select 1 from movements m where m.workspace_id = @id and m.user_id = @user_id
+    union all
+    select 1 from transfers t
+    where t.user_id = @user_id and (t.from_workspace_id = @id or t.to_workspace_id = @id)
+) as has_data;

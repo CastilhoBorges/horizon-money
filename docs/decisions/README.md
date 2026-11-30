@@ -21,4 +21,7 @@ One file per decision, never rewritten. A changed decision gets a new ADR that s
 | [0014](0014-uuidv7-ids-and-per-user-ownership-keys.md) | UUIDv7 ids and per-user ownership keys | Accepted |
 | [0015](0015-integration-tests-on-a-shared-postgres.md) | Integration tests on a shared Postgres, not testcontainers | Accepted |
 | [0016](0016-balance-scale.md) | A five-level balance scale with preset lines per workspace | Accepted |
+| [0017](0017-caller-identity-through-one-slot.md) | The caller's identity enters through one slot, closed until accounts exist | Accepted |
+| [0018](0018-http-api-conventions.md) | HTTP API conventions: problems, statuses, amounts as text and pages | Accepted |
+| [0019](0019-series-edits-and-currency-changes.md) | Series edits under a date change, and currency changes that keep the written numbers | Accepted |
 <!-- index:end -->

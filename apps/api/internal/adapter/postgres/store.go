@@ -104,9 +104,19 @@ func (r repo) named(entity string) repo {
 	return r
 }
 
+// corrupt describes a stored row the domain rejects. The domain error is formatted, not wrapped, so a door
+// cannot mistake damaged data for a rule the caller broke.
+func corrupt(what string, err error) error {
+	return fmt.Errorf("%w: %s: %v", port.ErrCorrupt, what, err) //nolint:errorlint // %v on purpose: the domain error must not be matchable
+}
+
 // fail logs an unexpected database failure once, as postgres.<entity>.<operation>.failed with ids only,
 // and returns it wrapped. Callers do not log it again.
 func (r repo) fail(ctx context.Context, operation string, err error, attrs ...any) error {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		// The client went away or ran out of time: not an infrastructure failure, so no error line.
+		return fmt.Errorf("postgres %s %s: %w", r.entity, operation, err)
+	}
 	r.logger.ErrorContext(ctx, "postgres."+r.entity+"."+operation+".failed", append(attrs, "error", err)...)
 	return fmt.Errorf("postgres %s %s: %w", r.entity, operation, err)
 }

@@ -5,6 +5,7 @@ package postgres_test
 import (
 	"context"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -68,5 +69,44 @@ func TestMigrate_UpDownUp(t *testing.T) {
 		if got := tables(t, pool); !slices.Equal(got, run.expected) {
 			t.Fatalf("step %d (%s): tables = %v, want %v", step, run.name, got, run.expected)
 		}
+	}
+}
+
+func TestMigrate_ConcurrentRunsBothSucceed(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	pool, err := postgres.Connect(ctx, pgtest.New(t))
+	if err != nil {
+		t.Fatalf("Connect error = %v", err)
+	}
+	defer pool.Close()
+
+	const runners = 4
+	errs := make([]error, runners)
+	var wg sync.WaitGroup
+	for i := range runners {
+		wg.Go(func() { errs[i] = postgres.Migrate(ctx, pool) })
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Errorf("concurrent Migrate #%d error = %v", i, err)
+		}
+	}
+	if got := tables(t, pool); !slices.Equal(got, schemaTables) {
+		t.Errorf("tables = %v, want %v", got, schemaTables)
+	}
+}
+
+func TestMigrate_TransfersAreIndexedByUser(t *testing.T) {
+	t.Parallel()
+
+	var n int
+	err := sharedPool(t).QueryRow(t.Context(),
+		`select count(*) from pg_indexes
+		 where tablename = 'transfers' and indexdef like '%(user_id)'`).Scan(&n)
+	if err != nil || n != 1 {
+		t.Errorf("indexes on transfers(user_id) = %d, %v; want 1", n, err)
 	}
 }

@@ -273,3 +273,32 @@ func TestWorkspaces_ADivisorBeyondSmallintIsRefusedNotWrapped(t *testing.T) {
 		t.Errorf("workspace after the refused update = %+v, %v; want it unchanged", got, err)
 	}
 }
+
+func TestWorkspaces_HasDataOnceAMovementOrATransferExists(t *testing.T) {
+	t.Parallel()
+
+	repos := newStore(t).Repositories()
+	ctx := t.Context()
+	userID := newUser(t, repos)
+	empty := newWorkspace(t, repos, userID, "Empty")
+	withMovement := newWorkspace(t, repos, userID, "With a movement")
+	create(t, repos, userID, oneOff(t, withMovement, "2026-11-03", domain.TypeExpense, 1000))
+	sender := newWorkspace(t, repos, userID, "Sender")
+	receiver := newWorkspace(t, repos, userID, "Receiver")
+	newTransfer(t, repos, userID, sender, receiver, "2026-11-04")
+
+	for _, tt := range []struct {
+		w    domain.Workspace
+		want bool
+	}{{empty, false}, {withMovement, true}, {sender, true}, {receiver, true}} {
+		got, err := repos.Workspaces.HasData(ctx, userID, tt.w.ID)
+		if err != nil || got != tt.want {
+			t.Errorf("HasData(%s) = %v, %v; want %v", tt.w.Name, got, err, tt.want)
+		}
+	}
+
+	stranger := newUser(t, repos)
+	if _, err := repos.Workspaces.HasData(ctx, stranger, withMovement.ID); !errors.Is(err, port.ErrNotFound) {
+		t.Errorf("HasData by another user error = %v, want %v", err, port.ErrNotFound)
+	}
+}
