@@ -7,15 +7,18 @@ The pure business rules. The package does no I/O and never reads the wall clock 
 
 | File | Holds |
 |---|---|
-| `errors.go` | `Error{Code}` and every sentinel; the code is what HTTP and MCP return |
+| `errors.go` | `Error{Code}` and every sentinel, registered so `Errors()` lists them all; the code is what HTTP and MCP return |
+| `validate.go` | the validation limits as constants and the validators: descriptions, tags, workspaces, forecast categories, transfers, movements, page limits |
 | `id.go` | `ID`, a stored record's UUID, with a strict `ParseID` |
 | `records.go` | the stored records: `User`, `Workspace`, `ForecastCategory`, `Tag`, `Movement`, `OccurrenceEdit`, `Transfer` |
 | `currency.go` | `Currency` and `ParseCurrency`; the minor-unit scale comes from the CLDR currency data in `golang.org/x/text`, which matches ISO 4217 for BRL and the PTAX currencies |
-| `amount.go` | `Amount` (`int64` minor units), `MaxAmount`, `ParseAmount` and `Format` for decimal strings |
+| `amount.go` | `Amount` (`int64` minor units), `MaxAmount`, `ParseAmount` and `Format` for decimal strings, and `Rescale`, which keeps the written number when a currency changes |
 | `date.go`, `month.go` | `Date` (a calendar date, midnight UTC inside), `Month`, and `Today(now, timezone)` |
 | `rounding.go` | every rounding rule: floor plus remainder, half-up, and a 128-bit multiply-divide |
 | `movement.go` | the five `MovementType` values |
 | `series.go` | `Series`, `Occurrence`, `Exception`: recurrence, installments, following splits, and `Validate` for rows read back |
+| `series_edit.go` | `SeriesGroup.Edit` and `Delete`: the pure plan of a `this`, `following` or `all` change (ADR-0019) |
+| `lines.go` | `MovementLines`: what movements put on each day, series expanded with their edits, description and tags included |
 | `forecast.go` | `DailyValue`, the daily forecast |
 | `ledger.go` | `Ledger` and `Day`: the day-by-day balance and the horizon; `NewLedger` builds a ledger from stored records |
 | `balance_scale.go` | `BalanceScale`, `Status` and `DefaultBalanceScale`: the five statuses that rate a day's end balance (ADR-0016) |
@@ -29,7 +32,8 @@ turns that instant into the user's calendar date.
 1. The use case loads one workspace and builds a `Ledger`:
    - settings: D0 (`Start`), the initial balance, `DailyValue(categories, divisor)` and the balance
      scale;
-   - `Entries`: one-off movements plus each series expanded with `Series.Expand(from, to, exceptions)`;
+   - `Entries`: the `MovementLines` from D0 on, which are the one-off movements plus each series expanded
+     with `Series.Expand(from, to, exceptions)`;
    - `Transfers`: that workspace's legs, incoming or outgoing.
 2. It computes `today := domain.Today(clock.Now(), user.Timezone)`.
 3. It asks the ledger: `Days`, `Horizon`, `MonthSummary` or `YearSummary`.
@@ -52,6 +56,10 @@ true, and a test checks it month by month. A yearly summary derives its totals f
   keeping the anchor day and continuing the part numbers. `WithAmount` then sets the new value per part,
   and `WithStart` moves the date (and the anchor day) while keeping the part numbers.
 
+A scoped edit goes through `SeriesGroup`: the use case loads the group's halves and their edits, and
+`Edit` or `Delete` returns the halves to save, each with its whole edit set, and the halves to delete. A
+date change moves the rule, and the edits stay attached by position (ADR-0019).
+
 How series rows, series groups and exceptions are stored belongs to the persistence adapter (#8).
 
 ## Rounding and limits
@@ -60,5 +68,7 @@ How series rows, series groups and exceptions are stored belongs to the persiste
 - The daily value, the average daily and the savings rate (in basis points) round half-up.
 - The savings band is compared on the rounded rate.
 - Limits are constants: `MaxAmount`, `Min/MaxInstallments`, `Min/MaxForecastDivisor`,
-  `Default/MaxHorizonMonths`.
+  `Default/MaxHorizonMonths`, `MaxDescriptionLength`, `Min/MaxTagNameLength` and
+  `Default/MaxPageLimit`. Text lengths count characters as Postgres `char_length` does, and text Postgres
+  cannot store (invalid UTF-8, NUL) is `text.invalid`.
 - ADR-0012 records the calculation details the spec left open.

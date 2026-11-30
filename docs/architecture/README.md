@@ -8,6 +8,7 @@ This folder describes the code **as it is**. Add one file per area as the area i
 
 - [`domain.md`](domain.md): money, dates, series, forecast, balances and summaries (`internal/domain`)
 - [`persistence.md`](persistence.md): schema, migrations, sqlc queries, repositories and their tests
+- [`http-api.md`](http-api.md): the use cases (`internal/app`) and the HTTP API (`internal/adapter/httpapi`)
 
 ## Repository layout
 
@@ -31,6 +32,7 @@ internal/
 ├─ config/                 environment configuration (12-factor)
 ├─ domain/                 pure rules: money, dates, recurrence, forecast, balances, summaries
 ├─ app/                    use cases (primary ports); authorize, call domain and secondary ports
+├─ logging/                the request id and user id on every log line
 ├─ port/                   secondary ports: repositories, RateProvider, Clock, mailer, …
 └─ adapter/
    ├─ httpapi/             HTTP routes (driving)
@@ -52,8 +54,10 @@ and `domain` depends on nothing. The boundaries are enforced by lint, not by con
 |---|---|
 | Entry point (`serve`, `healthcheck`, graceful shutdown, slog JSON) | Built |
 | Entry point `migrate` | Built: applies pending migrations and exits |
+| Entry point `openapi` | Built: writes the OpenAPI document (`pnpm gen`, checked in CI) |
 | Configuration from env | Built (port, log level, database URL) |
 | Domain (`internal/domain`) and the `Clock` port | Built: money, dates, series, forecast, balances, summaries |
 | Persistence (`db/`, `internal/port`, `internal/adapter/postgres`) | Built: money schema, migrations, repositories |
-| HTTP | `GET /healthz` only |
+| Use cases (`internal/app`) | Built: workspaces, forecast, tags, movements with scoped edits, transfers, checked days, read views |
+| HTTP (`internal/adapter/httpapi`) | Built: `/api/v1` on Huma, RFC 9457 problems, OpenAPI; every call is a 401 until accounts exist (#10) |
 | Everything else | See the v0.1 milestone |
