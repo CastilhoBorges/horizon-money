@@ -121,3 +121,56 @@ func TestAmount_Format(t *testing.T) {
 		})
 	}
 }
+
+func TestAmountRescale(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		amount   domain.Amount
+		from, to string
+		expected domain.Amount
+	}{
+		{name: "same scale keeps the minor units", amount: 25000, from: codeBRL, to: "USD", expected: 25000},
+		{name: "to fewer decimals keeps the written number", amount: 200000, from: codeBRL, to: codeJPY, expected: 2000},
+		{name: "to more decimals keeps the written number", amount: 2000, from: codeJPY, to: codeKWD, expected: 2000000},
+		{name: "negative", amount: -100000, from: codeBRL, to: codeJPY, expected: -1000},
+		{name: "zero", amount: 0, from: codeKWD, to: codeJPY, expected: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := tt.amount.Rescale(currency(t, tt.from), currency(t, tt.to))
+			if err != nil {
+				t.Fatalf("Rescale() error = %v", err)
+			}
+			if got != tt.expected {
+				t.Errorf("Rescale() = %d, want %d", got, tt.expected)
+			}
+		})
+	}
+}
+
+func TestAmountRescaleRefuses(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		amount   domain.Amount
+		from, to string
+		expected error
+	}{
+		{name: "cents that do not exist in yen", amount: 25055, from: codeBRL, to: codeJPY, expected: domain.ErrTooManyDecimals},
+		{name: "beyond the largest amount", amount: domain.MaxAmount, from: codeJPY, to: codeKWD, expected: domain.ErrAmountTooLarge},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if _, err := tt.amount.Rescale(currency(t, tt.from), currency(t, tt.to)); !errors.Is(err, tt.expected) {
+				t.Errorf("Rescale() error = %v, want %v", err, tt.expected)
+			}
+		})
+	}
+}

@@ -16,9 +16,12 @@ var (
 	ErrAmountTooLarge  = &Error{Code: "amount.too_large"}
 )
 
-// Ids.
+// Ids and text.
 var (
 	ErrInvalidID = &Error{Code: "id.invalid"}
+	// ErrInvalidText is text Postgres cannot store: invalid UTF-8 or a NUL character.
+	ErrInvalidText        = &Error{Code: "text.invalid"}
+	ErrDescriptionTooLong = &Error{Code: "description.too_long"}
 )
 
 // Dates and months.
@@ -40,11 +43,21 @@ var (
 	ErrInvalidSeries           = &Error{Code: "series.invalid"}
 )
 
+// Workspaces, tags and transfers.
+var (
+	ErrWorkspaceNameEmpty        = &Error{Code: "workspace.name_empty"}
+	ErrTagNameLength             = &Error{Code: "tag.name_length"}
+	ErrTagColorUnknown           = &Error{Code: "tag.color_unknown"}
+	ErrTransferSameWorkspace     = &Error{Code: "transfer.same_workspace"}
+	ErrTransferAmountNotPositive = &Error{Code: "transfer.amount_not_positive"}
+)
+
 // Forecast and views.
 var (
 	ErrForecastDivisorOutOfRange = &Error{Code: "workspace.forecast_divisor_out_of_range"}
 	ErrBalanceScaleOutOfOrder    = &Error{Code: "workspace.balance_thresholds_out_of_order"}
 	ErrForecastAmountNotPositive = &Error{Code: "forecast.amount_not_positive"}
+	ErrForecastNameEmpty         = &Error{Code: "forecast.name_empty"}
 	ErrHorizonOutOfRange         = &Error{Code: "horizon.months_out_of_range"}
 )
 
