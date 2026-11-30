@@ -26,4 +26,5 @@ One file per decision, never rewritten. A changed decision gets a new ADR that s
 | [0019](0019-series-edits-and-currency-changes.md) | Series edits under a date change, and currency changes that keep the written numbers | Accepted |
 | [0020](0020-accounts-sessions-and-personal-access-tokens.md) | Accounts: hashed sessions and personal access tokens, no JSON sign-in | Accepted |
 | [0021](0021-rate-limits-in-memory-and-the-client-ip.md) | Rate limits in memory, per IP and per account, and the client IP behind trusted proxies | Accepted |
+| [0022](0022-account-pages-language-catalogue-and-csp.md) | Account pages: the language, the message catalogue, a strict CSP and CSRF without tokens | Accepted |
 <!-- index:end -->

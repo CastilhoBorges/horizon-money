@@ -10,6 +10,7 @@ This folder describes the code **as it is**. Add one file per area as the area i
 - [`persistence.md`](persistence.md): schema, migrations, sqlc queries, repositories and their tests
 - [`http-api.md`](http-api.md): the use cases (`internal/app`) and the HTTP API (`internal/adapter/httpapi`)
 - [`accounts.md`](accounts.md): passwords, sessions, personal access tokens, rate limits and the authenticator
+- [`account-pages.md`](account-pages.md): sign-up, log-in, onboarding and "connect your agent" (`internal/adapter/web`)
 
 ## Repository layout
 
@@ -41,7 +42,8 @@ internal/
    ├─ postgres/            repositories over sqlc (driven)
    ├─ argon2id/            password hashing (driven)
    ├─ ratelimit/           rate-limit budgets in memory (driven)
-   └─ …                    bcb, google, smtp, web pages, oauth (as they are built)
+   ├─ web/                 the account pages (driving)
+   └─ …                    bcb, google, smtp, oauth (as they are built)
 ```
 
 Dependencies point inward. Adapters depend on `app` and `port`, `app` depends on `domain` and `port`,
@@ -66,5 +68,6 @@ and `domain` depends on nothing. The boundaries are enforced by lint, not by con
 | Persistence (`db/`, `internal/port`, `internal/adapter/postgres`) | Built: money schema, migrations, repositories |
 | Use cases (`internal/app`) | Built: workspaces, forecast, tags, movements with scoped edits, transfers, checked days, read views |
 | HTTP (`internal/adapter/httpapi`) | Built: `/api/v1` on Huma, RFC 9457 problems, OpenAPI, session and token authentication |
-| Accounts | Built: passwords, sessions, personal access tokens, settings, rate limits; the sign-up and log-in pages come in #10 |
+| Accounts | Built: passwords, sessions, personal access tokens, settings, rate limits |
+| Account pages (`internal/adapter/web`) | Built: sign-up, log-in, onboarding and "connect your agent", in pt-BR and en |
 | Everything else | See the v0.1 milestone |
