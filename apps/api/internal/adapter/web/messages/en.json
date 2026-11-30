@@ -30,6 +30,7 @@
   "field.balance": "Balance today",
   "field.balance_hint": "What the account holds right now. The projection starts today.",
   "field.balance_placeholder": "0.00",
+  "field.balance_negative": "The balance is negative",
   "onboarding.submit": "Create workspace",
   "connect.title": "Connect your agent",
   "connect.lede": "Add Horizon Money to the AI agent you already use. Then ask it things like “how much will I have on the 15th?”",

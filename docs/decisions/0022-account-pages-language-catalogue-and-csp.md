@@ -40,7 +40,9 @@ whether forms also need tokens. The design is `docs/specs/2026-11-30-account-pag
   - copy buttons appear;
   - the error summary takes focus;
   - the balance field is a money mask: the person types digits and the field writes the amount in the
-    page's language, with the currency's decimals.
+    page's language, with the currency's decimals. A box beside it marks the balance negative, for
+    keypads without a minus key;
+  - a form posts once: its submit button is disabled until the browser comes back to the page.
 - **Pages call one use case each.** The page that shows a new token leaves the token list out and links
   to it, rather than calling a second use case.
 

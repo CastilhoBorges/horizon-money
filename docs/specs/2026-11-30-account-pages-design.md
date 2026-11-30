@@ -97,8 +97,10 @@ without a frontend framework, and they stay plain until the web app restyles the
   `datalist` of common codes. #15 swaps it for the rate provider's list.
 - **Onboarding's balance** (decision 4): a money mask. The person types digits only, and the field fills
   the amount from the cents up, in the page's language and with the currency field's decimals: `123456`
-  shows `1.234,56` in pt-BR and `1,234.56` in en, and `123.456` for JPY. A minus sign anywhere makes it
-  negative. The placeholder is the empty amount (`0,00`), not an instruction.
+  shows `1.234,56` in pt-BR and `1,234.56` in en, and `123.456` for JPY. A typed `0` stays `0,00`. The
+  placeholder is the empty amount (`0,00`), not an instruction.
+  - A negative balance: a minus sign typed anywhere, or an "the balance is negative" box under the field,
+    since phone keypads often have no minus key *(added after review)*.
   - The mask is `/static/money.js`, a module that `app.js` loads.
   - Without JavaScript, the field still takes the language's own format (`1.234,56` or `1234,56`;
     `1,234.56` or `1234.56`). One function in the page adapter turns it into the decimal text the use

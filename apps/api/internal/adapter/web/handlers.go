@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
@@ -18,6 +19,7 @@ const (
 	fieldBalance   = "balance"
 	fieldNext      = "next"
 	fieldTokenName = "token_name"
+	fieldNegative  = "negative"
 )
 
 func (p *Pages) signUpForm(rq *request) {
@@ -124,6 +126,7 @@ func (p *Pages) onboard(rq *request) {
 			fieldName:     rq.r.PostFormValue(fieldName),
 			fieldCurrency: rq.r.PostFormValue(fieldCurrency),
 			fieldBalance:  rq.r.PostFormValue(fieldBalance),
+			fieldNegative: rq.r.PostFormValue(fieldNegative),
 		}
 		retry := func(err error) {
 			m, fields, status := refusal(rq.w, err)
@@ -135,6 +138,9 @@ func (p *Pages) onboard(rq *request) {
 		if !ok {
 			retry(domain.ErrInvalidAmount)
 			return
+		}
+		if form[fieldNegative] != "" && !strings.HasPrefix(balance, "-") {
+			balance = "-" + balance // the box is for keypads without a minus key
 		}
 		_, err := p.d.Workspaces.Create(rq.r.Context(), s.UserID, app.NewWorkspaceInput{
 			Name: form[fieldName], Currency: form[fieldCurrency], InitialBalance: balance,
@@ -155,6 +161,7 @@ func (p *Pages) connect(rq *request) {
 			return
 		}
 		v := p.connectView(rq.l)
+		v.TokensLoaded = true
 		for _, t := range tokens {
 			v.Tokens = append(v.Tokens, tokenView{ID: t.ID.String(), Name: t.Name, Created: t.CreatedAt, LastUsed: t.LastUsedAt})
 		}
@@ -182,7 +189,8 @@ func (p *Pages) createToken(rq *request) {
 }
 
 // revokeToken deletes a token and goes back to the list, which shows what is left. A token that is
-// already gone, or a broken link, changes nothing; the use case logs the refusal.
+// already gone, or a malformed id, changes nothing: the list shows the truth either way. The use case
+// logs a refusal it makes; a malformed id never reaches it.
 func (p *Pages) revokeToken(rq *request) {
 	p.signedIn(rq, func(s domain.Session) {
 		id, err := domain.ParseID(rq.r.PathValue("id"))

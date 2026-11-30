@@ -6,7 +6,8 @@ import { decimalsOf, maskMoney } from "./money.js";
 const zone = document.getElementById("timezone");
 if (zone) {
   try {
-    zone.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const name = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    zone.value = name === "Etc/Unknown" ? "" : name; // a host with no zone set; the default applies
   } catch {
     zone.value = "";
   }
@@ -17,12 +18,12 @@ if (zone) {
 const lang = document.documentElement.lang;
 for (const field of document.querySelectorAll("input[data-money]")) {
   const currency = document.getElementById(field.dataset.currency);
-  const mask = () => {
-    field.value = maskMoney(field.value, decimalsOf(currency ? currency.value.trim().toUpperCase() : ""), lang);
+  const mask = (deleting) => {
+    field.value = maskMoney(field.value, decimalsOf(currency ? currency.value.trim().toUpperCase() : ""), lang, deleting);
     field.setSelectionRange(field.value.length, field.value.length);
   };
-  field.addEventListener("input", mask);
-  if (currency) currency.addEventListener("input", () => { if (field.value) mask(); });
+  field.addEventListener("input", (event) => mask(event.inputType?.startsWith("delete")));
+  if (currency) currency.addEventListener("input", () => { if (field.value) mask(false); });
 }
 
 // Copy buttons stay hidden until the clipboard can be reached.
@@ -43,6 +44,17 @@ if (navigator.clipboard) {
     });
   }
 }
+
+// A form posts once: a second click while the first is on its way would, say, create two workspaces.
+for (const form of document.querySelectorAll("form")) {
+  form.addEventListener("submit", () => {
+    for (const button of form.querySelectorAll("button[type=submit]")) button.disabled = true;
+  });
+}
+// Coming back with the browser's back button shows the page as it was left: enable its buttons again.
+window.addEventListener("pageshow", () => {
+  for (const button of document.querySelectorAll("form button[type=submit]")) button.disabled = false;
+});
 
 // Move focus to the error summary, so a screen reader announces what to fix.
 const errors = document.getElementById("errors");

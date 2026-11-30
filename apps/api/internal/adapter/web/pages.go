@@ -155,7 +155,7 @@ func (p *Pages) render(w http.ResponseWriter, r *http.Request, page string, stat
 		v.L, _ = chooseLanguage(r)
 	}
 	v.Title = titles[page]
-	v.Path = r.URL.Path
+	v.Path = paths[page]
 	var buf bytes.Buffer
 	if err := p.templates[page].ExecuteTemplate(&buf, "layout", v); err != nil {
 		p.log.ErrorContext(r.Context(), "web.render.failed", "page", page, "error", err)
@@ -199,14 +199,17 @@ func (p *Pages) session(rq *request) (domain.Session, bool, error) {
 	return s, true, nil
 }
 
-// signedIn runs h for a signed-in request, and sends anyone else to log in, back to this page after.
+// signedIn runs h for a signed-in request, and sends anyone else to log in. A page they were reading
+// is where log-in leads back; a form they posted is not, since its path answers POST only.
 func (p *Pages) signedIn(rq *request, h func(domain.Session)) {
 	s, ok, err := p.session(rq)
 	switch {
 	case err != nil:
 		p.fail(rq, false)
-	case !ok:
+	case !ok && rq.r.Method == http.MethodGet:
 		redirect(rq, "/login?"+url.Values{"next": {rq.r.URL.Path}}.Encode())
+	case !ok:
+		redirect(rq, "/login")
 	default:
 		h(s)
 	}

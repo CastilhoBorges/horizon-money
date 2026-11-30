@@ -27,11 +27,14 @@ your agent". The design is `docs/specs/2026-11-30-account-pages-design.md`; the 
 | `GET`, `POST /signup` | sign up and sign in; closed (403) when `SIGNUP_ENABLED=false` |
 | `GET`, `POST /login` | log in, then to `next` when it is a local path |
 | `POST /logout` | end the session and clear the cookie |
-| `GET`, `POST /onboarding` | the first workspace; D0 is today |
+| `GET`, `POST /onboarding` | the first workspace; D0 is today; a box marks the balance negative |
 | `GET /connect` | the MCP URL (`APP_BASE_URL/mcp`), steps per client, the token list |
 | `POST /connect/tokens` | a new token, shown once on this response |
 | `POST /connect/tokens/{id}/revoke` | revoke, then back to the list |
 | `GET /static/…` | the embedded files, revalidated on every load |
+
+A signed-out visit to a page leads back to it after log-in (`next`); a form posted signed out does not,
+since its path answers POST only, and each page's language switch links to the page's own GET address.
 
 `cmd` builds the pages with `web.New` and mounts them through `httpapi.Deps.Pages`. They share the API's
 request id, access line and `CrossOriginProtection`. They identify the user by the session cookie only.

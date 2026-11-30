@@ -23,6 +23,16 @@ var titles = map[string]string{
 	pageError:      "app.name",
 }
 
+// paths are the pages' own GET addresses. A page a POST rendered links its language switch here, never
+// to the POST-only path it came from.
+var paths = map[string]string{
+	pageSignUp:     "/signup",
+	pageLogIn:      "/login",
+	pageOnboarding: "/onboarding",
+	pageConnect:    "/connect",
+	pageError:      "/",
+}
+
 // message is a catalogue key with its placeholder values.
 type message struct {
 	Key  string
@@ -50,6 +60,9 @@ type view struct {
 	AuthHeader        string
 	NewToken          *tokenView
 	Tokens            []tokenView
+	// TokensLoaded tells a list that is empty from one this page never loaded: the pages that create a
+	// token call that use case only, and link to the list instead.
+	TokensLoaded bool
 }
 
 // tokenView is a personal access token as the connect page lists it. Secret is set only right after

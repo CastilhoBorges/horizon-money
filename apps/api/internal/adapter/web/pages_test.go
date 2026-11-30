@@ -48,6 +48,8 @@ const (
 
 	// Form fields, as the pages name them.
 	fieldName, fieldEmail, fieldPassword = "name", "email", "password"
+	fieldCurrency, fieldBalance          = "currency", "balance"
+	brl                                  = "BRL"
 )
 
 type fixedClock struct{ at time.Time }
@@ -222,7 +224,7 @@ func TestSignUpThenOnboardingThenConnect(t *testing.T) {
 		t.Fatalf("workspaces = %s, %v", resp.body, err)
 	}
 	w := list.Workspaces[0]
-	if w["name"] != "Main" || w["currency"] != "BRL" || w["initial_balance"] != "1234.56" || w["initial_balance_date"] != "2026-11-15" {
+	if w["name"] != "Main" || w["currency"] != brl || w["initial_balance"] != "1234.56" || w["initial_balance_date"] != "2026-11-15" {
 		t.Errorf("workspace = %v, want Main, BRL, 1234.56 from 2026-11-15", w)
 	}
 
@@ -388,12 +390,12 @@ func TestOnboardingRefusesAnAmbiguousBalance(t *testing.T) {
 	b := s.browser()
 	b.signUp()
 
-	refused := b.post("/onboarding?lang=pt-BR", url.Values{fieldName: {"Conta"}, "currency": {"BRL"}, "balance": {"12.5"}})
+	refused := b.post("/onboarding?lang=pt-BR", url.Values{fieldName: {"Conta"}, "currency": {brl}, "balance": {"12.5"}})
 	b.expect(refused, http.StatusBadRequest, "")
 	if !strings.Contains(refused.body, `id="balance-error"`) || !strings.Contains(refused.body, `aria-invalid="true"`) {
 		t.Errorf("the balance field is not marked: %.400s", refused.body)
 	}
-	b.expect(b.post("/onboarding", url.Values{fieldName: {"Conta"}, "currency": {"BRL"}, "balance": {"1.234,56"}}), http.StatusSeeOther, "/connect")
+	b.expect(b.post("/onboarding", url.Values{fieldName: {"Conta"}, "currency": {brl}, "balance": {"1.234,56"}}), http.StatusSeeOther, "/connect")
 }
 
 func TestPagesSendTheirSecurityHeaders(t *testing.T) {
@@ -429,4 +431,41 @@ func TestPagesSendTheirSecurityHeaders(t *testing.T) {
 	if !strings.HasPrefix(css.Header.Get("Content-Type"), "text/css") || css.Header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("app.css: Content-Type %q, nosniff %q", css.Header.Get("Content-Type"), css.Header.Get("X-Content-Type-Options"))
 	}
+}
+
+func TestASignedOutFormPostLogsInWithoutAPostOnlyNext(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, true)
+	email := s.browser().signUp()
+	b := s.browser()
+
+	// A session that expired while the page was open: the form posts, and log-in must not lead back to
+	// a POST-only path, which a GET would answer with 405.
+	b.expect(b.post("/connect/tokens", url.Values{fieldName: {"cli"}}), http.StatusSeeOther, "/login")
+	b.expect(b.post("/login", url.Values{fieldEmail: {email}, fieldPassword: {password}}), http.StatusSeeOther, "/")
+}
+
+func TestOnboardingTakesANegativeBalance(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, true)
+	b := s.browser()
+	b.signUp()
+
+	created := b.post("/onboarding?lang=pt-BR", url.Values{
+		fieldName: {"Conta"}, fieldCurrency: {brl}, fieldBalance: {"250,00"}, "negative": {"1"},
+	})
+	b.expect(created, http.StatusSeeOther, "/connect")
+	resp := b.get("/api/v1/workspaces")
+	if !strings.Contains(resp.body, `"initial_balance":"-250.00"`) {
+		t.Errorf("workspaces = %s, want a balance of -250.00", resp.body)
+	}
+}
+
+func TestOnboardingTakesAZeroBalance(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, true)
+	b := s.browser()
+	b.signUp()
+
+	b.expect(b.post("/onboarding", url.Values{fieldName: {"Empty"}, fieldCurrency: {brl}, fieldBalance: {"0.00"}}), http.StatusSeeOther, "/connect")
 }

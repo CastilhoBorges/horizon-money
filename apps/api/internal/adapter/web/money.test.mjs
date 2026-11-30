@@ -19,8 +19,20 @@ test("digits fill the amount from the cents up, grouped the pt-BR way", () => {
 
 test("typing on top of a masked amount shifts it, and deleting shifts it back", () => {
   assert.equal(maskMoney("1.234,567", 2, "pt-BR"), "12.345,67");
-  assert.equal(maskMoney("1.234,5", 2, "pt-BR"), "123,45");
-  assert.equal(maskMoney("0,0", 2, "pt-BR"), "");
+  assert.equal(maskMoney("1.234,5", 2, "pt-BR", true), "123,45");
+});
+
+test("a typed zero stays, so an empty account can be entered", () => {
+  assert.equal(maskMoney("0", 2, "pt-BR"), "0,00");
+  assert.equal(maskMoney("00", 2, "en"), "0.00");
+  assert.equal(maskMoney("0", 0, "pt-BR"), "0");
+  assert.equal(maskMoney("-0", 2, "pt-BR"), "-0,00");
+});
+
+test("deleting from the zero amount empties the field", () => {
+  assert.equal(maskMoney("0,0", 2, "pt-BR", true), "");
+  assert.equal(maskMoney("-0,0", 2, "pt-BR", true), "-");
+  assert.equal(maskMoney("0,0", 2, "pt-BR"), "0,00"); // not a deletion: a zero typed some other way
 });
 
 test("anything but digits and a minus sign is dropped", () => {

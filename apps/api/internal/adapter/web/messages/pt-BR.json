@@ -30,6 +30,7 @@
   "field.balance": "Saldo de hoje",
   "field.balance_hint": "Quanto há na conta agora. A projeção começa hoje.",
   "field.balance_placeholder": "0,00",
+  "field.balance_negative": "O saldo está negativo",
   "onboarding.submit": "Criar workspace",
   "connect.title": "Conecte seu agente",
   "connect.lede": "Adicione o Horizon Money ao agente de IA que você já usa. Depois, pergunte coisas como “quanto vou ter no dia 15?”",

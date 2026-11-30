@@ -17,12 +17,14 @@ export function decimalsOf(currency) {
 }
 
 // maskMoney rewrites typed text as an amount with the given decimals, written the way lang writes
-// numbers. A minus sign anywhere makes it negative; everything but digits is dropped.
-export function maskMoney(text, decimals, lang) {
+// numbers. A minus sign anywhere makes it negative; everything but digits is dropped. A typed zero
+// stays as the zero amount, so an empty account can be entered; deleting from it empties the field.
+export function maskMoney(text, decimals, lang, deleting = false) {
   const { group, decimal } = separators[lang] ?? separators.en;
   const sign = text.includes("-") ? "-" : "";
-  const digits = text.replace(/\D/g, "").replace(/^0+/, "");
-  if (digits === "") return sign;
+  const typed = text.replace(/\D/g, "");
+  const digits = typed.replace(/^0+/, "");
+  if (digits === "" && (typed === "" || deleting)) return sign;
   const padded = digits.padStart(decimals + 1, "0");
   const whole = padded.slice(0, padded.length - decimals).replace(/\B(?=(\d{3})+(?!\d))/g, group);
   const cents = padded.slice(padded.length - decimals);

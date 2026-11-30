@@ -56,7 +56,7 @@
     </div>
     <button type="submit">{{t .L "tokens.create"}}</button>
   </form>
-  {{if not .NewToken}}
+  {{if .TokensLoaded}}
   {{if .Tokens}}
   <ul class="tokens">
     {{range .Tokens}}
@@ -75,6 +75,8 @@
   {{else}}
   <p class="empty">{{t .L "tokens.none"}}</p>
   {{end}}
+  {{else if not .NewToken}}
+  <p class="aside"><a href="/connect#tokens-title">{{t .L "tokens.see_all"}}</a></p>
   {{end}}
 </section>
 {{end}}

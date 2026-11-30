@@ -95,6 +95,8 @@ input {
 input[aria-invalid="true"] { border-color: var(--danger); }
 
 .hint { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0 0; }
+label.check { display: flex; gap: 0.5rem; align-items: center; font-weight: 400; margin: 0.6rem 0 0; }
+label.check input { width: auto; margin: 0; }
 .field-error { color: var(--danger); font-size: 0.9rem; margin: 0.35rem 0 0; }
 
 button {
