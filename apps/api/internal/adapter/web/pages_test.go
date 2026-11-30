@@ -423,6 +423,9 @@ func TestPagesSendTheirSecurityHeaders(t *testing.T) {
 
 	css := b.get("/static/app.css")
 	b.expect(css, http.StatusOK, "")
+	if css.Header.Get("Cache-Control") != "no-cache" {
+		t.Errorf("app.css: Cache-Control = %q, want no-cache, so an upgrade never leaves stale styles", css.Header.Get("Cache-Control"))
+	}
 	if !strings.HasPrefix(css.Header.Get("Content-Type"), "text/css") || css.Header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("app.css: Content-Type %q, nosniff %q", css.Header.Get("Content-Type"), css.Header.Get("X-Content-Type-Options"))
 	}

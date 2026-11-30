@@ -49,6 +49,7 @@
   "tokens.lede": "Para ferramentas que não fazem login sozinhas, como o Claude Code e scripts. Um token pode ler e alterar seus dados, então trate-o como uma senha.",
   "tokens.new_title": "Seu novo token",
   "tokens.new_lede": "Copie agora. Ele só aparece esta vez.",
+  "tokens.see_all": "Ver todos os tokens",
   "field.token_name": "Nome do token",
   "field.token_name_hint": "Onde você vai usá-lo, como “Claude Code no notebook”.",
   "tokens.create": "Criar token",

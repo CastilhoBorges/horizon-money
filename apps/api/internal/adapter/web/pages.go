@@ -123,7 +123,7 @@ func (p *Pages) Register(mux *http.ServeMux) {
 	static, _ := fs.Sub(staticFiles, "static")
 	files := http.StripPrefix("/static/", http.FileServerFS(static))
 	mux.Handle("GET /static/", httpapi.Route("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=3600")
+		w.Header().Set("Cache-Control", "no-cache") // a few kilobytes; an upgrade must never leave stale styles
 		files.ServeHTTP(w, r)
 	})))
 }

@@ -59,6 +59,7 @@ body {
 }
 
 nav { display: flex; gap: 1rem; align-items: center; }
+nav form { margin: 0; }
 
 .languages { display: flex; gap: 0.75rem; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
 .languages a { color: var(--muted); }
@@ -117,6 +118,7 @@ button.copy { background: var(--surface); color: var(--accent); padding: 0.35rem
   padding: 0.75rem 1rem;
   margin: 1rem 0;
 }
+.errors:focus { outline: none; } /* focused by script only, so a screen reader reads it */
 .errors p { font-weight: 600; margin-bottom: 0.25rem; }
 .errors ul { margin: 0; padding-left: 1.25rem; }
 
@@ -124,7 +126,8 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 pre {
   margin: 0;
   padding: 0.75rem 1rem;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
