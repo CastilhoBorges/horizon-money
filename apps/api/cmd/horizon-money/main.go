@@ -138,16 +138,17 @@ func serve(ctx context.Context, cfg config.Config, stdout io.Writer) error {
 	}
 	logger.Info("db.migrate.applied")
 
+	services := app.New(postgres.NewStore(pool, logger), systemClock{}, logger, app.AccountsConfig{
+		Passwords:     argon2id.New(argon2id.Default, argon2id.DefaultSlots),
+		Limiter:       ratelimit.New(time.Now, ratelimit.DefaultMaxKeys),
+		SignUpEnabled: cfg.SignUpEnabled,
+	})
 	server := &http.Server{
 		Addr: net.JoinHostPort("", strconv.Itoa(cfg.Port)),
 		Handler: httpapi.NewRouter(httpapi.Deps{
 			Logger: logger,
-			Auth:   httpapi.NoAccounts{}, // until accounts exist (#10), the API answers nobody
-			App: app.New(postgres.NewStore(pool, logger), systemClock{}, logger, app.AccountsConfig{
-				Passwords:     argon2id.New(argon2id.Default, argon2id.DefaultSlots),
-				Limiter:       ratelimit.New(time.Now, ratelimit.DefaultMaxKeys),
-				SignUpEnabled: cfg.SignUpEnabled,
-			}),
+			Auth:   httpapi.Credentials{Accounts: services.Accounts, Cookie: httpapi.SessionCookie{Secure: cfg.CookieSecure}},
+			App:    services,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

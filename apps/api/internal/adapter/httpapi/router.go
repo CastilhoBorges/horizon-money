@@ -41,7 +41,21 @@ func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", named("/healthz", healthz))
 	newAPI(mux, d)
-	return observe(logger, mux)
+	return observe(logger, crossOriginProtection().Handler(mux))
+}
+
+// crossOriginProtection refuses cross-origin browser writes (CSRF): the session cookie authenticates
+// the API, and the account pages' forms post to the same server. Clients that send neither
+// Sec-Fetch-Site nor Origin, such as agents and scripts, pass, and so do safe methods.
+func crossOriginProtection() *http.CrossOriginProtection {
+	cop := http.NewCrossOriginProtection()
+	cop.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		body, _ := json.Marshal(newProblem(http.StatusForbidden, "request.cross_origin"))
+		w.Header().Set("Content-Type", "application/problem+json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write(body)
+	}))
+	return cop
 }
 
 // OpenAPI is the API's OpenAPI 3.1 document, the same bytes every time.
@@ -64,11 +78,16 @@ func newAPI(mux *http.ServeMux, d Deps) huma.API {
 	config.SchemasPath = "/api/schemas"
 	config.CreateHooks = nil // no $schema field in the bodies: payloads carry only what clients use
 	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
-		bearer: {Type: "http", Scheme: "bearer", Description: "A personal access token or an OAuth access token."},
+		bearer: {Type: "http", Scheme: "bearer", Description: "A personal access token (hm_pat_…)."},
+		session: {
+			Type: "apiKey", In: "cookie", Name: SessionCookie{Secure: true}.Name(),
+			Description: "The session cookie the account pages set; hm_session on a plain-HTTP install.",
+		},
 	}
 
 	api := humago.New(mux, config)
 	api.UseMiddleware(authenticate(api, d.Auth))
+	registerMe(api, d.App.Accounts)
 	registerWorkspaces(api, d.App.Workspaces)
 	registerMovements(api, d.App.Movements, d.App.Views)
 	registerTags(api, d.App.Tags)
@@ -78,7 +97,7 @@ func newAPI(mux *http.ServeMux, d Deps) huma.API {
 	return api
 }
 
-// operation describes an authenticated /api/v1 operation.
+// operation describes an authenticated /api/v1 operation, which takes a token or a session.
 func operation(method, path, id, summary, tag string) huma.Operation {
 	return huma.Operation{
 		OperationID: id,
@@ -86,8 +105,15 @@ func operation(method, path, id, summary, tag string) huma.Operation {
 		Path:        "/api/v1" + path,
 		Summary:     summary,
 		Tags:        []string{tag},
-		Security:    []map[string][]string{{bearer: {}}},
+		Security:    []map[string][]string{{bearer: {}}, {session: {}}},
 	}
+}
+
+// sessionOperation describes an operation that manages credentials, which only a session may call.
+func sessionOperation(method, path, id, summary, tag string) huma.Operation {
+	op := operation(method, path, id, summary, tag)
+	op.Security = []map[string][]string{{session: {}}}
+	return op
 }
 
 // withID parses a path id and runs the handler's use case with it. A malformed id and any error the use

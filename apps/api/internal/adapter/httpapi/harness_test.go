@@ -45,11 +45,16 @@ type fixedClock struct{ at time.Time }
 
 func (c fixedClock) Now() time.Time { return c.at }
 
-// tokenAuth is the test authenticator: the bearer token is the user id. Production never wires it.
+// tokenAuth is the test authenticator: the bearer token is the user id, and the caller counts as a token
+// caller. Production never wires it.
 type tokenAuth struct{}
 
-func (tokenAuth) Authenticate(r *http.Request) (domain.ID, error) {
-	return domain.ParseID(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+func (tokenAuth) Authenticate(r *http.Request) (httpapi.Caller, error) {
+	id, err := domain.ParseID(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+	if err != nil {
+		return httpapi.Caller{}, app.ErrUnauthenticated
+	}
+	return httpapi.Caller{UserID: id}, nil
 }
 
 // newServices builds the use cases over the store with the clock at the given instant. Passwords hash
@@ -61,6 +66,13 @@ func newServices(store port.Store, at time.Time, logger *slog.Logger) app.Servic
 		Limiter:       ratelimit.New(clock.Now, ratelimit.DefaultMaxKeys),
 		SignUpEnabled: true,
 	})
+}
+
+// uniqueEmail is an address no other test uses.
+func uniqueEmail() string {
+	suffix := make([]byte, 6)
+	_, _ = rand.Read(suffix)
+	return "person-" + hex.EncodeToString(suffix) + "@example.test"
 }
 
 // client calls the API as one freshly created user.
@@ -81,11 +93,7 @@ func newClientAt(t *testing.T, at time.Time) *client {
 	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
 	store := postgres.NewStore(shared.Pool(t), logger)
-	suffix := make([]byte, 6)
-	_, _ = rand.Read(suffix)
-	u, err := store.Repositories().Users.Create(t.Context(), port.NewUser{
-		Email: "person-" + hex.EncodeToString(suffix) + "@example.test", DisplayName: "Test Person",
-	})
+	u, err := store.Repositories().Users.Create(t.Context(), port.NewUser{Email: uniqueEmail(), DisplayName: "Test Person"})
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}

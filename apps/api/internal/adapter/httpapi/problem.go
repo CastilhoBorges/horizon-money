@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"sync"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -18,6 +19,8 @@ type Problem struct { //nolint:errname // RFC 9457 names it a problem, and the n
 	Status int             `json:"status" doc:"The HTTP status."`
 	Code   string          `json:"code" doc:"Stable error code, such as movement.amount_not_positive." example:"workspace.not_found"`
 	Errors []ProblemDetail `json:"errors,omitempty" doc:"What exactly was refused, when there is more to say."`
+
+	headers http.Header
 }
 
 // ProblemDetail points at one refused part of a request or one record in the way.
@@ -30,6 +33,9 @@ func (p *Problem) Error() string { return p.Code }
 
 // GetStatus is the HTTP status Huma writes.
 func (p *Problem) GetStatus() int { return p.Status }
+
+// GetHeaders are the headers Huma sends with the problem, such as Retry-After.
+func (p *Problem) GetHeaders() http.Header { return p.headers }
 
 // ContentType makes every problem application/problem+json.
 func (p *Problem) ContentType(string) string { return "application/problem+json" }
@@ -86,6 +92,9 @@ func problemFrom(err error) error {
 		return newProblem(http.StatusInternalServerError, "internal")
 	}
 	p := newProblem(StatusOf(err), rule.Code)
+	if limited, ok := errors.AsType[*app.RateLimitedError](err); ok {
+		p.headers = http.Header{"Retry-After": {strconv.Itoa(int(limited.Wait.Seconds()))}}
+	}
 	if before, ok := errors.AsType[*app.DataBeforeStartError](err); ok {
 		for _, item := range before.Items {
 			p.Errors = append(p.Errors, ProblemDetail{Location: item.Kind + "s/" + item.ID.String(), Message: item.Date.String()})

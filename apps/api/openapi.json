@@ -153,6 +153,23 @@
         ],
         "type": "object"
       },
+      "ChangePasswordInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "type": "string"
+          },
+          "new_password": {
+            "description": "15 to 128 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "type": "object"
+      },
       "CreateMovementInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -218,6 +235,19 @@
         "required": [
           "name",
           "color"
+        ],
+        "type": "object"
+      },
+      "CreateTokenInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "1 to 50 characters, to tell tokens apart.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -297,6 +327,19 @@
           "name",
           "currency",
           "initial_balance"
+        ],
+        "type": "object"
+      },
+      "CreatedTokenBody": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "The token itself. It is shown only here; store it now.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ],
         "type": "object"
       },
@@ -586,6 +629,25 @@
         ],
         "type": "object"
       },
+      "ListTokensOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "tokens": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/TokenBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "tokens"
+        ],
+        "type": "object"
+      },
       "ListWorkspacesOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -601,6 +663,59 @@
         },
         "required": [
           "workspaces"
+        ],
+        "type": "object"
+      },
+      "MeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "main_currency": {
+            "description": "Currency of the consolidated view.",
+            "examples": [
+              "BRL"
+            ],
+            "type": "string"
+          },
+          "savings_rate_target_max": {
+            "description": "Upper bound of the ideal savings rate, in percent.",
+            "examples": [
+              "30.00"
+            ],
+            "type": "string"
+          },
+          "savings_rate_target_min": {
+            "description": "Lower bound of the ideal savings rate, in percent.",
+            "examples": [
+              "20.00"
+            ],
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA name; defines today.",
+            "examples": [
+              "America/Sao_Paulo"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "timezone",
+          "main_currency",
+          "savings_rate_target_min",
+          "savings_rate_target_max"
         ],
         "type": "object"
       },
@@ -925,6 +1040,37 @@
         ],
         "type": "object"
       },
+      "TokenBody": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "last_used_at": {
+            "description": "Null until the token is first used.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
       "TransferBody": {
         "additionalProperties": false,
         "properties": {
@@ -985,6 +1131,41 @@
           "date",
           "description"
         ],
+        "type": "object"
+      },
+      "UpdateMeInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "main_currency": {
+            "examples": [
+              "BRL"
+            ],
+            "type": "string"
+          },
+          "savings_rate_target_max": {
+            "description": "Percent, up to two decimals.",
+            "examples": [
+              "30"
+            ],
+            "type": "string"
+          },
+          "savings_rate_target_min": {
+            "description": "Percent, up to two decimals.",
+            "examples": [
+              "20"
+            ],
+            "type": "string"
+          },
+          "timezone": {
+            "examples": [
+              "America/Sao_Paulo"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateMovementInputBody": {
@@ -1133,9 +1314,15 @@
     },
     "securitySchemes": {
       "bearer": {
-        "description": "A personal access token or an OAuth access token.",
+        "description": "A personal access token (hm_pat_…).",
         "scheme": "bearer",
         "type": "http"
+      },
+      "session": {
+        "description": "The session cookie the account pages set; hm_session on a plain-HTTP install.",
+        "in": "cookie",
+        "name": "__Host-hm_session",
+        "type": "apiKey"
       }
     }
   },
@@ -1146,6 +1333,250 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/me": {
+      "get": {
+        "operationId": "get-me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Get the caller's profile and settings",
+        "tags": [
+          "Me"
+        ]
+      },
+      "patch": {
+        "operationId": "update-me",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Edit the caller's settings",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/me/password": {
+      "put": {
+        "operationId": "change-password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change the caller's password; every other session ends",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/me/tokens": {
+      "get": {
+        "operationId": "list-tokens",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTokensOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List the caller's personal access tokens",
+        "tags": [
+          "Me"
+        ]
+      },
+      "post": {
+        "operationId": "create-token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTokenInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedTokenBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Create a personal access token",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/me/tokens/{id}": {
+      "delete": {
+        "operationId": "revoke-token",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Revoke a personal access token",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
     "/api/v1/movements/{id}": {
       "delete": {
         "operationId": "delete-movement",
@@ -1199,6 +1630,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Delete a movement, or occurrences of a series",
@@ -1245,6 +1679,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Get a movement or a series",
@@ -1314,6 +1751,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Change a movement, or occurrences of a series",
@@ -1350,6 +1790,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "List tags",
@@ -1394,6 +1837,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Create a tag",
@@ -1440,6 +1886,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Create a transfer between two workspaces",
@@ -1481,6 +1930,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Delete a transfer",
@@ -1527,6 +1979,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Get a transfer",
@@ -1575,6 +2030,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "List workspaces",
@@ -1619,6 +2077,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Create a workspace",
@@ -1660,6 +2121,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Delete a workspace with its movements",
@@ -1706,6 +2170,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Get a workspace",
@@ -1762,6 +2229,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Change a workspace",
@@ -1834,6 +2304,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "The balance table of a month",
@@ -1902,6 +2375,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "The detail of a day",
@@ -1953,6 +2429,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Clear a day's checked mark",
@@ -2002,6 +2481,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Mark a day as checked",
@@ -2050,6 +2532,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Get the daily forecast",
@@ -2106,6 +2591,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Replace the forecast categories",
@@ -2179,6 +2667,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "The balance table over the coming months",
@@ -2237,6 +2728,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "The summary of a month",
@@ -2355,6 +2849,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "List the movements of a date range",
@@ -2411,6 +2908,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "Log a movement or a series",
@@ -2473,6 +2973,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "The totals of a month per tag",
@@ -2531,6 +3034,9 @@
         "security": [
           {
             "bearer": []
+          },
+          {
+            "session": []
           }
         ],
         "summary": "The summary of a year",
