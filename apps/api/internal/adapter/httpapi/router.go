@@ -19,11 +19,14 @@ import (
 // apiVersion is the version of the /api/v1 contract the OpenAPI document states.
 const apiVersion = "1"
 
-// Deps are what the router needs. App may be zero when only the OpenAPI document is wanted.
+// Deps are what the router needs. App may be zero when only the OpenAPI document is wanted. Pages, when
+// set, mounts the account pages on the same server, behind the same request id, access line and
+// cross-origin protection.
 type Deps struct {
 	Logger *slog.Logger
 	Auth   Authenticator
 	App    app.Services
+	Pages  func(mux *http.ServeMux)
 }
 
 // NewRouter returns the HTTP handler for the whole API: /healthz, the OpenAPI document and docs under
@@ -39,8 +42,11 @@ func NewRouter(d Deps) http.Handler {
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", named("/healthz", healthz))
+	mux.Handle("GET /healthz", Route("/healthz", http.HandlerFunc(healthz)))
 	newAPI(mux, d)
+	if d.Pages != nil {
+		d.Pages(mux)
+	}
 	return observe(logger, crossOriginProtection().Handler(mux))
 }
 

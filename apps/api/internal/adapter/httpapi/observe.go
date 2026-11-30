@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/logging"
 )
 
@@ -60,12 +61,18 @@ func observe(logger *slog.Logger, next http.Handler) http.Handler {
 	})
 }
 
-// named records the route of a handler outside the Huma API for the access line.
-func named(route string, h http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+// Route names a handler outside the Huma API, such as an account page, for the access line.
+func Route(route string, h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestInfoOf(r.Context()).route = route
-		h(w, r)
-	}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// NoteCaller puts the signed-in user's id on the request's access line, for handlers outside the Huma
+// API.
+func NoteCaller(r *http.Request, userID domain.ID) {
+	requestInfoOf(r.Context()).userID = userID.String()
 }
 
 func newRequestID() string {

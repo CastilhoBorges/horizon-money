@@ -1,0 +1,31 @@
+{{define "content"}}
+<h1>{{t .L "signup.title"}}</h1>
+{{if .SignUpClosed}}
+<p>{{t .L "signup.closed"}}</p>
+<p><a href="/login">{{t .L "signup.to_login"}}</a></p>
+{{else}}
+<p class="lede">{{t .L "signup.lede"}}</p>
+{{template "errors" .}}
+<form method="post" action="/signup">
+  <input type="hidden" name="timezone" id="timezone" value="">
+  <div class="field">
+    <label for="name">{{t .L "field.name"}}</label>
+    <input id="name" name="name" autocomplete="name" required maxlength="100" value="{{index .Form "name"}}"{{if .Field "name"}} aria-invalid="true" aria-describedby="name-error"{{end}}>
+    {{template "field-error" .FieldError "name"}}
+  </div>
+  <div class="field">
+    <label for="email">{{t .L "field.email"}}</label>
+    <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{index .Form "email"}}"{{if .Field "email"}} aria-invalid="true" aria-describedby="email-error"{{end}}>
+    {{template "field-error" .FieldError "email"}}
+  </div>
+  <div class="field">
+    <label for="password">{{t .L "field.password"}}</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="15" maxlength="128" aria-describedby="password-hint{{if .Field "password"}} password-error{{end}}"{{if .Field "password"}} aria-invalid="true"{{end}}>
+    <p class="hint" id="password-hint">{{t .L "field.password_hint"}}</p>
+    {{template "field-error" .FieldError "password"}}
+  </div>
+  <button type="submit">{{t .L "signup.submit"}}</button>
+</form>
+<p class="aside">{{t .L "signup.have_account"}} <a href="/login">{{t .L "signup.to_login"}}</a></p>
+{{end}}
+{{end}}

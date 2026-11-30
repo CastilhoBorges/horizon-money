@@ -30,6 +30,7 @@ import (
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/ratelimit"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/web"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/config"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
@@ -143,12 +144,26 @@ func serve(ctx context.Context, cfg config.Config, stdout io.Writer) error {
 	logger.Info("db.migrate.applied")
 
 	services := newServices(pool, cfg, logger)
+	cookie := httpapi.SessionCookie{Secure: cfg.CookieSecure}
+	pages, err := web.New(web.Deps{
+		Logger:         logger,
+		Accounts:       services.Accounts,
+		Workspaces:     services.Workspaces,
+		Cookie:         cookie,
+		TrustedProxies: cfg.TrustedProxies,
+		BaseURL:        cfg.AppBaseURL,
+		SignUpEnabled:  cfg.SignUpEnabled,
+	})
+	if err != nil {
+		return fmt.Errorf("prepare the account pages: %w", err)
+	}
 	server := &http.Server{
 		Addr: net.JoinHostPort("", strconv.Itoa(cfg.Port)),
 		Handler: httpapi.NewRouter(httpapi.Deps{
 			Logger: logger,
-			Auth:   httpapi.Credentials{Accounts: services.Accounts, Cookie: httpapi.SessionCookie{Secure: cfg.CookieSecure}},
+			Auth:   httpapi.Credentials{Accounts: services.Accounts, Cookie: cookie},
 			App:    services,
+			Pages:  pages.Register,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

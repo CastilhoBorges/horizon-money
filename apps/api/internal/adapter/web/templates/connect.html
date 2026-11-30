@@ -1,0 +1,79 @@
+{{define "content"}}
+<h1>{{t .L "connect.title"}}</h1>
+<p class="lede">{{t .L "connect.lede"}}</p>
+
+<section class="url">
+  <h2 id="url-label">{{t .L "connect.url_label"}}</h2>
+  <div class="copyable">
+    <code id="mcp-url" aria-labelledby="url-label">{{.MCPURL}}</code>
+    <button type="button" class="copy" data-copy="mcp-url" data-copied="{{t .L "connect.copied"}}" hidden>{{t .L "connect.copy"}}</button>
+  </div>
+</section>
+
+{{if .NewToken}}
+<section class="new-token" aria-labelledby="new-token-title">
+  <h2 id="new-token-title">{{t .L "tokens.new_title"}}</h2>
+  <p>{{t .L "tokens.new_lede"}}</p>
+  <div class="copyable">
+    <code id="new-token">{{.NewToken.Secret}}</code>
+    <button type="button" class="copy" data-copy="new-token" data-copied="{{t .L "connect.copied"}}" hidden>{{t .L "connect.copy"}}</button>
+  </div>
+</section>
+{{end}}
+
+<section>
+  <h2>{{t .L "connect.claude_apps_title"}}</h2>
+  <ol>
+    <li>{{t .L "connect.claude_apps_step1"}}</li>
+    <li>{{t .L "connect.claude_apps_step2"}}</li>
+    <li>{{t .L "connect.claude_apps_step3"}}</li>
+  </ol>
+</section>
+
+<section>
+  <h2>{{t .L "connect.claude_code_title"}}</h2>
+  <p>{{t .L "connect.claude_code_lede"}}</p>
+  <pre><code>{{.ClaudeCodeCommand}}</code></pre>
+</section>
+
+<section>
+  <h2>{{t .L "connect.other_title"}}</h2>
+  <p>{{t .L "connect.other_lede"}}</p>
+  <pre><code>{{.AuthHeader}}</code></pre>
+</section>
+
+<section aria-labelledby="tokens-title">
+  <h2 id="tokens-title">{{t .L "tokens.title"}}</h2>
+  <p>{{t .L "tokens.lede"}}</p>
+  {{template "errors" .}}
+  <form method="post" action="/connect/tokens" class="inline">
+    <div class="field">
+      <label for="token_name">{{t .L "field.token_name"}}</label>
+      <input id="token_name" name="name" required maxlength="50" value="{{index .Form "token_name"}}" aria-describedby="token_name-hint{{if .Field "token_name"}} token_name-error{{end}}"{{if .Field "token_name"}} aria-invalid="true"{{end}}>
+      <p class="hint" id="token_name-hint">{{t .L "field.token_name_hint"}}</p>
+      {{template "field-error" .FieldError "token_name"}}
+    </div>
+    <button type="submit">{{t .L "tokens.create"}}</button>
+  </form>
+  {{if not .NewToken}}
+  {{if .Tokens}}
+  <ul class="tokens">
+    {{range .Tokens}}
+    <li>
+      <div>
+        <strong>{{.Name}}</strong>
+        <span class="meta">{{t $.L "tokens.created" "date" (date $.L .Created)}}</span>
+        <span class="meta">{{if .LastUsed}}{{t $.L "tokens.last_used" "date" (date $.L .LastUsed)}}{{else}}{{t $.L "tokens.never_used"}}{{end}}</span>
+      </div>
+      <form method="post" action="/connect/tokens/{{.ID}}/revoke">
+        <button type="submit" class="quiet" aria-label="{{t $.L "tokens.revoke_label" "name" .Name}}">{{t $.L "tokens.revoke"}}</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="empty">{{t .L "tokens.none"}}</p>
+  {{end}}
+  {{end}}
+</section>
+{{end}}

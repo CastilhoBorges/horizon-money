@@ -1,0 +1,26 @@
+{{define "content"}}
+<h1>{{t .L "onboarding.title"}}</h1>
+<p class="lede">{{t .L "onboarding.lede"}}</p>
+{{template "errors" .}}
+<form method="post" action="/onboarding">
+  <div class="field">
+    <label for="name">{{t .L "field.workspace_name"}}</label>
+    <input id="name" name="name" required maxlength="100" placeholder="{{t .L "field.workspace_name_placeholder"}}" value="{{index .Form "name"}}"{{if .Field "name"}} aria-invalid="true" aria-describedby="name-error"{{end}}>
+    {{template "field-error" .FieldError "name"}}
+  </div>
+  <div class="field">
+    <label for="currency">{{t .L "field.currency"}}</label>
+    <input id="currency" name="currency" required maxlength="3" autocapitalize="characters" list="currencies" value="{{index .Form "currency"}}" aria-describedby="currency-hint{{if .Field "currency"}} currency-error{{end}}"{{if .Field "currency"}} aria-invalid="true"{{end}}>
+    <datalist id="currencies">{{range .Currencies}}<option value="{{.}}"></option>{{end}}</datalist>
+    <p class="hint" id="currency-hint">{{t .L "field.currency_hint"}}</p>
+    {{template "field-error" .FieldError "currency"}}
+  </div>
+  <div class="field">
+    <label for="balance">{{t .L "field.balance"}}</label>
+    <input id="balance" name="balance" required inputmode="decimal" placeholder="{{t .L "field.balance_placeholder"}}" value="{{index .Form "balance"}}" aria-describedby="balance-hint{{if .Field "balance"}} balance-error{{end}}"{{if .Field "balance"}} aria-invalid="true"{{end}}>
+    <p class="hint" id="balance-hint">{{t .L "field.balance_hint"}}</p>
+    {{template "field-error" .FieldError "balance"}}
+  </div>
+  <button type="submit">{{t .L "onboarding.submit"}}</button>
+</form>
+{{end}}
