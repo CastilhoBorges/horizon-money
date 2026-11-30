@@ -17,9 +17,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/argon2id"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres/pgtest"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/ratelimit"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/port"
@@ -50,6 +52,17 @@ func (tokenAuth) Authenticate(r *http.Request) (domain.ID, error) {
 	return domain.ParseID(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 }
 
+// newServices builds the use cases over the store with the clock at the given instant. Passwords hash
+// with cheap parameters to keep the tests fast; production uses argon2id.Default.
+func newServices(store port.Store, at time.Time, logger *slog.Logger) app.Services {
+	clock := fixedClock{at: at}
+	return app.New(store, clock, logger, app.AccountsConfig{
+		Passwords:     argon2id.New(argon2id.Params{Memory: 64, Time: 1, Threads: 1}, 4),
+		Limiter:       ratelimit.New(clock.Now, ratelimit.DefaultMaxKeys),
+		SignUpEnabled: true,
+	})
+}
+
 // client calls the API as one freshly created user.
 type client struct {
 	t      *testing.T
@@ -76,7 +89,7 @@ func newClientAt(t *testing.T, at time.Time) *client {
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
-	router := httpapi.NewRouter(httpapi.Deps{Logger: logger, Auth: tokenAuth{}, App: app.New(store, fixedClock{at: at}, logger)})
+	router := httpapi.NewRouter(httpapi.Deps{Logger: logger, Auth: tokenAuth{}, App: newServices(store, at, logger)})
 	return &client{t: t, router: router, repos: store.Repositories(), userID: u.ID}
 }
 

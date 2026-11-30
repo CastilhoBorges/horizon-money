@@ -114,3 +114,14 @@ func fromBigint(n *int64) domain.Amount {
 	}
 	return domain.Amount(*n)
 }
+
+func toTime(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
+
+// fromTime maps NULL to nil, for optional instants such as a token's last use.
+func fromTime(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	at := t.Time
+	return &at
+}

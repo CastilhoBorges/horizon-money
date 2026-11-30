@@ -25,8 +25,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/argon2id"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/ratelimit"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/config"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/logging"
@@ -141,7 +143,11 @@ func serve(ctx context.Context, cfg config.Config, stdout io.Writer) error {
 		Handler: httpapi.NewRouter(httpapi.Deps{
 			Logger: logger,
 			Auth:   httpapi.NoAccounts{}, // until accounts exist (#10), the API answers nobody
-			App:    app.New(postgres.NewStore(pool, logger), systemClock{}, logger),
+			App: app.New(postgres.NewStore(pool, logger), systemClock{}, logger, app.AccountsConfig{
+				Passwords:     argon2id.New(argon2id.Default, argon2id.DefaultSlots),
+				Limiter:       ratelimit.New(time.Now, ratelimit.DefaultMaxKeys),
+				SignUpEnabled: cfg.SignUpEnabled,
+			}),
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

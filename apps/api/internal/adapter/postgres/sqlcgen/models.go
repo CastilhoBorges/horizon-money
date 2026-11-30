@@ -67,6 +67,23 @@ type MovementTag struct {
 	UserID     pgtype.UUID
 }
 
+type PersonalAccessToken struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	Name       string
+	TokenHash  []byte
+	CreatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+}
+
+type Session struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	TokenHash  []byte
+	CreatedAt  pgtype.Timestamptz
+	LastSeenAt pgtype.Timestamptz
+}
+
 type Tag struct {
 	ID        pgtype.UUID
 	UserID    pgtype.UUID
@@ -98,6 +115,7 @@ type User struct {
 	SavingsRateTargetMax int32
 	CreatedAt            pgtype.Timestamptz
 	UpdatedAt            pgtype.Timestamptz
+	PasswordHash         *string
 }
 
 type Workspace struct {

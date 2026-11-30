@@ -14,10 +14,12 @@ import (
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres/pgtest"
 )
 
-// schemaTables are the tables the v0.1 money schema creates (persistence spec §5.1).
+// schemaTables are the tables the migrations create: the v0.1 money schema (persistence spec §5.1) and
+// the account credentials (accounts API design §5).
 var schemaTables = []string{
 	"checked_days", "forecast_categories", "movement_exception_tags", "movement_exceptions",
-	"movement_tags", "movements", "tags", "transfers", "users", "workspaces",
+	"movement_tags", "movements", "personal_access_tokens", "sessions", "tags", "transfers", "users",
+	"workspaces",
 }
 
 func tables(t *testing.T, pool *pgxpool.Pool) []string {

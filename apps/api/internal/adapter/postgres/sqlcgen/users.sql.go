@@ -12,18 +12,19 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-insert into users (email, display_name)
-values ($1, $2)
-returning id, email, display_name, main_currency, timezone, savings_rate_target_min, savings_rate_target_max, created_at, updated_at
+insert into users (email, display_name, password_hash)
+values ($1, $2, $3)
+returning id, email, display_name, main_currency, timezone, savings_rate_target_min, savings_rate_target_max, created_at, updated_at, password_hash
 `
 
 type CreateUserParams struct {
-	Email       string
-	DisplayName string
+	Email        string
+	DisplayName  string
+	PasswordHash *string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.DisplayName)
+	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.DisplayName, arg.PasswordHash)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -35,12 +36,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.SavingsRateTargetMax,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordHash,
 	)
 	return i, err
 }
 
 const getUser = `-- name: GetUser :one
-select id, email, display_name, main_currency, timezone, savings_rate_target_min, savings_rate_target_max, created_at, updated_at from users
+select id, email, display_name, main_currency, timezone, savings_rate_target_min, savings_rate_target_max, created_at, updated_at, password_hash from users
 where id = $1
 `
 
@@ -57,6 +59,84 @@ func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (User, error) {
 		&i.SavingsRateTargetMax,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordHash,
 	)
 	return i, err
+}
+
+const getUserByEmail = `-- name: GetUserByEmail :one
+select id, email, display_name, main_currency, timezone, savings_rate_target_min, savings_rate_target_max, created_at, updated_at, password_hash from users
+where lower(email) = lower($1)
+`
+
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.MainCurrency,
+		&i.Timezone,
+		&i.SavingsRateTargetMin,
+		&i.SavingsRateTargetMax,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PasswordHash,
+	)
+	return i, err
+}
+
+const setUserPasswordHash = `-- name: SetUserPasswordHash :execrows
+update users
+set password_hash = $1, updated_at = now()
+where id = $2
+`
+
+type SetUserPasswordHashParams struct {
+	PasswordHash *string
+	ID           pgtype.UUID
+}
+
+func (q *Queries) SetUserPasswordHash(ctx context.Context, arg SetUserPasswordHashParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUserPasswordHash, arg.PasswordHash, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateUserSettings = `-- name: UpdateUserSettings :execrows
+update users
+set display_name = $1,
+    timezone = $2,
+    main_currency = $3,
+    savings_rate_target_min = $4,
+    savings_rate_target_max = $5,
+    updated_at = now()
+where id = $6
+`
+
+type UpdateUserSettingsParams struct {
+	DisplayName          string
+	Timezone             string
+	MainCurrency         string
+	SavingsRateTargetMin int32
+	SavingsRateTargetMax int32
+	ID                   pgtype.UUID
+}
+
+func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettingsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateUserSettings,
+		arg.DisplayName,
+		arg.Timezone,
+		arg.MainCurrency,
+		arg.SavingsRateTargetMin,
+		arg.SavingsRateTargetMax,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
