@@ -65,12 +65,14 @@ type conn interface {
 func (s *Store) repositories(db conn) port.Repositories {
 	base := repo{db: db, q: sqlcgen.New(db), logger: s.logger}
 	return port.Repositories{
-		Users:       users{base.named("users")},
-		Workspaces:  workspaces{base.named("workspaces")},
-		Tags:        tags{base.named("tags")},
-		Movements:   movements{base.named("movements")},
-		Transfers:   transfers{base.named("transfers")},
-		CheckedDays: checkedDays{base.named("checked_days")},
+		Users:        users{base.named("users")},
+		Sessions:     sessions{base.named("sessions")},
+		AccessTokens: accessTokens{base.named("personal_access_tokens")},
+		Workspaces:   workspaces{base.named("workspaces")},
+		Tags:         tags{base.named("tags")},
+		Movements:    movements{base.named("movements")},
+		Transfers:    transfers{base.named("transfers")},
+		CheckedDays:  checkedDays{base.named("checked_days")},
 	}
 }
 

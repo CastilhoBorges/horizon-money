@@ -2,10 +2,11 @@
 //
 // Usage:
 //
-//	horizon-money [serve]         migrate the database, then start the HTTP + MCP server (default)
-//	horizon-money migrate         apply pending database migrations and exit
-//	horizon-money healthcheck     exit 0 when the local server answers /healthz
-//	horizon-money openapi <file>  write the HTTP API's OpenAPI document to file
+//	horizon-money [serve]                       migrate the database, then start the HTTP + MCP server (default)
+//	horizon-money migrate                       apply pending database migrations and exit
+//	horizon-money healthcheck                   exit 0 when the local server answers /healthz
+//	horizon-money openapi <file>                write the HTTP API's OpenAPI document to file
+//	horizon-money users reset-password <email>  give an account a new password and end its sessions
 package main
 
 import (
@@ -25,10 +26,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/argon2id"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/ratelimit"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/config"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/logging"
 )
 
@@ -70,8 +74,10 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout 
 		return healthcheck(ctx, cfg)
 	case "openapi":
 		return writeOpenAPI(args[1:])
+	case "users":
+		return users(ctx, cfg, args[1:], stdout)
 	default:
-		return fmt.Errorf("unknown command %q (want serve, migrate, healthcheck or openapi)", command)
+		return fmt.Errorf("unknown command %q (want serve, migrate, healthcheck, openapi or users)", command)
 	}
 }
 
@@ -136,12 +142,13 @@ func serve(ctx context.Context, cfg config.Config, stdout io.Writer) error {
 	}
 	logger.Info("db.migrate.applied")
 
+	services := newServices(pool, cfg, logger)
 	server := &http.Server{
 		Addr: net.JoinHostPort("", strconv.Itoa(cfg.Port)),
 		Handler: httpapi.NewRouter(httpapi.Deps{
 			Logger: logger,
-			Auth:   httpapi.NoAccounts{}, // until accounts exist (#10), the API answers nobody
-			App:    app.New(postgres.NewStore(pool, logger), systemClock{}, logger),
+			Auth:   httpapi.Credentials{Accounts: services.Accounts, Cookie: httpapi.SessionCookie{Secure: cfg.CookieSecure}},
+			App:    services,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
@@ -168,6 +175,42 @@ func serve(ctx context.Context, cfg config.Config, stdout io.Writer) error {
 	}
 	logger.Info("server.serve.stopped")
 	return nil
+}
+
+// newServices builds the use cases over the database with the production adapters.
+func newServices(pool *pgxpool.Pool, cfg config.Config, logger *slog.Logger) app.Services {
+	return app.New(postgres.NewStore(pool, logger), systemClock{}, logger, app.AccountsConfig{
+		Passwords:     argon2id.New(argon2id.Default, argon2id.DefaultSlots),
+		Limiter:       ratelimit.New(time.Now, ratelimit.DefaultMaxKeys),
+		SignUpEnabled: cfg.SignUpEnabled,
+	})
+}
+
+// users runs the account commands of whoever hosts the install. Only reset-password exists: it gives
+// an account a new random password, printed once on stdout, and ends its sessions. Its logs go to
+// stderr, so stdout carries only that.
+func users(ctx context.Context, cfg config.Config, args []string, stdout io.Writer) error {
+	if len(args) != 2 || args[0] != "reset-password" {
+		return errors.New("usage: horizon-money users reset-password <email>")
+	}
+	pool, err := openDatabase(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	password, err := newServices(pool, cfg, newLogger(cfg, os.Stderr)).Accounts.ResetPassword(ctx, args[1])
+	switch {
+	case errors.Is(err, domain.ErrUserNotFound):
+		return errors.New("no account with that email")
+	case errors.Is(err, domain.ErrEmailInvalid):
+		return errors.New("that is not an email address")
+	case err != nil:
+		return fmt.Errorf("reset the password: %w", err)
+	}
+	_, err = fmt.Fprintf(stdout, "The password was reset. The new password is:\n\n    %s\n\n"+
+		"Sign in with it. Every session of this account has ended; its personal access tokens still work.\n", password)
+	return err
 }
 
 // healthcheck lets container runtimes probe the server without curl in the image.

@@ -106,3 +106,22 @@ func TestRunOpenAPINeedsAPath(t *testing.T) {
 		t.Fatal("run(openapi) without a path error = nil, want an error")
 	}
 }
+
+// The users command and its one subcommand, as the operator types them.
+const cmdUsers, cmdResetPassword = "users", "reset-password"
+
+func TestRunUsersNeedsAKnownSubcommandAndAnEmail(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{
+		{cmdUsers},
+		{cmdUsers, cmdResetPassword},
+		{cmdUsers, "delete", "ana@example.test"},
+		{cmdUsers, cmdResetPassword, "ana@example.test", "extra"},
+	} {
+		err := run(context.Background(), args, func(string) string { return "" }, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "users reset-password <email>") {
+			t.Errorf("run(%v) error = %v, want the usage", args, err)
+		}
+	}
+}

@@ -24,4 +24,6 @@ One file per decision, never rewritten. A changed decision gets a new ADR that s
 | [0017](0017-caller-identity-through-one-slot.md) | The caller's identity enters through one slot, closed until accounts exist | Accepted |
 | [0018](0018-http-api-conventions.md) | HTTP API conventions: problems, statuses, amounts as text and pages | Accepted |
 | [0019](0019-series-edits-and-currency-changes.md) | Series edits under a date change, and currency changes that keep the written numbers | Accepted |
+| [0020](0020-accounts-sessions-and-personal-access-tokens.md) | Accounts: hashed sessions and personal access tokens, no JSON sign-in | Accepted |
+| [0021](0021-rate-limits-in-memory-and-the-client-ip.md) | Rate limits in memory, per IP and per account, and the client IP behind trusted proxies | Accepted |
 <!-- index:end -->

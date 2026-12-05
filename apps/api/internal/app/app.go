@@ -17,6 +17,7 @@ import (
 
 // Services are the use cases, one service per aggregate.
 type Services struct {
+	Accounts    *Accounts
 	Workspaces  *Workspaces
 	Tags        *Tags
 	Movements   *Movements
@@ -25,10 +26,12 @@ type Services struct {
 	Views       *Views
 }
 
-// New builds every service over the same store, clock and logger.
-func New(store port.Store, clock port.Clock, logger *slog.Logger) Services {
+// New builds every service over the same store, clock and logger. The account use cases also take
+// their password hashing, rate limits and sign-up switch.
+func New(store port.Store, clock port.Clock, logger *slog.Logger, accounts AccountsConfig) Services {
 	c := core{store: store, clock: clock, log: logger}
 	return Services{
+		Accounts:    &Accounts{core: c, cfg: accounts, dummy: &dummyHash{}},
 		Workspaces:  &Workspaces{c},
 		Tags:        &Tags{c},
 		Movements:   &Movements{c},

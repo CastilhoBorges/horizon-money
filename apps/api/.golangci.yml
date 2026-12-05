@@ -149,8 +149,11 @@ linters:
             - pkg: github.com/jackc
               desc: the domain must not do I/O
         app:
+          # Test files may build the real adapters: the use-case tests run against a real Postgres
+          # (accounts API design, decision 3). Production code still depends on ports only.
           files:
             - "**/internal/app/**"
+            - "!$test"
           deny:
             - pkg: github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter
               desc: use cases depend on ports, not on adapters

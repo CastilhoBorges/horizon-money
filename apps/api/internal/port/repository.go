@@ -3,6 +3,7 @@ package port
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 )
@@ -16,16 +17,53 @@ var ErrNotFound = errors.New("port: not found")
 // door answers it as an internal error.
 var ErrCorrupt = errors.New("port: corrupt stored data")
 
-// NewUser is what creating a user takes; the settings start at their seeded defaults.
+// NewUser is what creating a user takes; the settings start at their seeded defaults. An empty
+// PasswordHash leaves the account without a password.
 type NewUser struct {
-	Email       string
-	DisplayName string
+	Email        string
+	DisplayName  string
+	PasswordHash string
 }
 
-// Users stores people and their settings.
+// Users stores people, their settings and their password hashes. A hash never travels inside
+// domain.User, so it cannot reach a response by accident (golden rule 13).
 type Users interface {
 	Create(ctx context.Context, u NewUser) (domain.User, error)
 	Get(ctx context.Context, userID domain.ID) (domain.User, error)
+	// ByEmail finds a user by email, ignoring case, with their password hash ("" when they have none).
+	ByEmail(ctx context.Context, email string) (domain.User, string, error)
+	// PasswordHash is the user's password hash, "" when they have none.
+	PasswordHash(ctx context.Context, userID domain.ID) (string, error)
+	SetPasswordHash(ctx context.Context, userID domain.ID, hash string) error
+	// UpdateSettings saves the display name, timezone, main currency and savings band.
+	UpdateSettings(ctx context.Context, u domain.User) error
+}
+
+// Sessions stores signed-in browsers by the hash of their token. A token is the identity, so lookups by
+// hash are not scoped to a user.
+type Sessions interface {
+	// Create stores a session that begins, and was last seen, at at.
+	Create(ctx context.Context, userID domain.ID, tokenHash []byte, at time.Time) (domain.Session, error)
+	ByTokenHash(ctx context.Context, tokenHash []byte) (domain.Session, error)
+	Touch(ctx context.Context, sessionID domain.ID, at time.Time) error
+	// Delete ends the session with that token hash; ending an unknown one changes nothing.
+	Delete(ctx context.Context, tokenHash []byte) error
+	// DeleteForUser ends every session of the user but keep (the zero id keeps none).
+	DeleteForUser(ctx context.Context, userID, keep domain.ID) error
+	// DeleteExpired ends the user's sessions last seen at or before seenBefore, or created at or before
+	// createdBefore.
+	DeleteExpired(ctx context.Context, userID domain.ID, seenBefore, createdBefore time.Time) error
+}
+
+// AccessTokens stores personal access tokens by the hash of their value.
+type AccessTokens interface {
+	Create(ctx context.Context, userID domain.ID, name string, tokenHash []byte, at time.Time) (domain.AccessToken, error)
+	ByTokenHash(ctx context.Context, tokenHash []byte) (domain.AccessToken, error)
+	Touch(ctx context.Context, tokenID domain.ID, at time.Time) error
+	// List returns the user's tokens, oldest first.
+	List(ctx context.Context, userID domain.ID) ([]domain.AccessToken, error)
+	// Delete revokes a token of the user; another user's token is ErrNotFound.
+	Delete(ctx context.Context, userID, tokenID domain.ID) error
 }
 
 // NewWorkspace is what creating a workspace takes. Its balance scale starts at its currency's defaults
@@ -124,10 +162,12 @@ type Store interface {
 
 // Repositories are every repository, bound to one connection or one transaction.
 type Repositories struct {
-	Users       Users
-	Workspaces  Workspaces
-	Tags        Tags
-	Movements   Movements
-	Transfers   Transfers
-	CheckedDays CheckedDays
+	Users        Users
+	Sessions     Sessions
+	AccessTokens AccessTokens
+	Workspaces   Workspaces
+	Tags         Tags
+	Movements    Movements
+	Transfers    Transfers
+	CheckedDays  CheckedDays
 }

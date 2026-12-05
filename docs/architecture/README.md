@@ -9,6 +9,7 @@ This folder describes the code **as it is**. Add one file per area as the area i
 - [`domain.md`](domain.md): money, dates, series, forecast, balances and summaries (`internal/domain`)
 - [`persistence.md`](persistence.md): schema, migrations, sqlc queries, repositories and their tests
 - [`http-api.md`](http-api.md): the use cases (`internal/app`) and the HTTP API (`internal/adapter/httpapi`)
+- [`accounts.md`](accounts.md): passwords, sessions, personal access tokens, rate limits and the authenticator
 
 ## Repository layout
 
@@ -37,14 +38,18 @@ internal/
 └─ adapter/
    ├─ httpapi/             HTTP routes (driving)
    ├─ mcpserver/           MCP tools and prompts (driving)
-   └─ …                    postgres, bcb, google, smtp, web pages, oauth (as they are built)
+   ├─ postgres/            repositories over sqlc (driven)
+   ├─ argon2id/            password hashing (driven)
+   ├─ ratelimit/           rate-limit budgets in memory (driven)
+   └─ …                    bcb, google, smtp, web pages, oauth (as they are built)
 ```
 
 Dependencies point inward. Adapters depend on `app` and `port`, `app` depends on `domain` and `port`,
 and `domain` depends on nothing. The boundaries are enforced by lint, not by convention
 (`apps/api/.golangci.yml`):
 - `depguard` stops `internal/domain` from importing adapters, `app`, `net/http`, `database/sql` or pgx,
-  and stops `internal/app` from importing adapters or pgx;
+  and stops `internal/app` from importing adapters or pgx. Test files in `internal/app` are exempt, so
+  the use-case tests can build the real adapters;
 - `forbidigo` stops `internal/domain` and `internal/app` from calling `time.Now`, so time always comes
   from the `Clock` port.
 
@@ -55,9 +60,11 @@ and `domain` depends on nothing. The boundaries are enforced by lint, not by con
 | Entry point (`serve`, `healthcheck`, graceful shutdown, slog JSON) | Built |
 | Entry point `migrate` | Built: applies pending migrations and exits |
 | Entry point `openapi` | Built: writes the OpenAPI document (`pnpm gen`, checked in CI) |
-| Configuration from env | Built (port, log level, database URL) |
+| Entry point `users reset-password` | Built: a new random password for an account, its sessions ended |
+| Configuration from env | Built (port, log level, database URL, sign-up, cookie, trusted proxies, public URL) |
 | Domain (`internal/domain`) and the `Clock` port | Built: money, dates, series, forecast, balances, summaries |
 | Persistence (`db/`, `internal/port`, `internal/adapter/postgres`) | Built: money schema, migrations, repositories |
 | Use cases (`internal/app`) | Built: workspaces, forecast, tags, movements with scoped edits, transfers, checked days, read views |
-| HTTP (`internal/adapter/httpapi`) | Built: `/api/v1` on Huma, RFC 9457 problems, OpenAPI; every call is a 401 until accounts exist (#10) |
+| HTTP (`internal/adapter/httpapi`) | Built: `/api/v1` on Huma, RFC 9457 problems, OpenAPI, session and token authentication |
+| Accounts | Built: passwords, sessions, personal access tokens, settings, rate limits; the sign-up and log-in pages come in #10 |
 | Everything else | See the v0.1 milestone |

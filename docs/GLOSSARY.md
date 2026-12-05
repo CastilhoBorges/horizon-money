@@ -64,5 +64,8 @@ identifiers, API fields, MCP tool names and docs.
 | Term | Meaning |
 |---|---|
 | connector | Horizon Money as seen from an AI agent: the MCP server at `/mcp` |
-| personal access token (PAT) | A bearer token a user creates for scripts and developer tools |
+| personal access token (PAT) | A bearer token a user creates for scripts and developer tools (`hm_pat_…`); it cannot manage credentials |
+| session | A signed-in browser, held in the `__Host-hm_session` cookie; ends after 30 days unused or 90 days old |
+| session-only operation | An API operation that takes a session but not a token: changing the password and managing tokens |
+| trusted proxy | A proxy listed in `TRUSTED_PROXIES`, whose `X-Forwarded-For` names the client for the rate limits |
 | account pages | Server-rendered sign-up, login, consent, onboarding and "connect your agent" pages |

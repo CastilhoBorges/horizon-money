@@ -108,3 +108,22 @@ var (
 	ErrWorkspaceHasTransfers = newError("workspace.has_transfers")
 	ErrTagNameTaken          = newError("tag.name_taken")
 )
+
+// Accounts: sign-up, log-in, settings and personal access tokens.
+var (
+	ErrEmailInvalid            = newError("user.email_invalid")
+	ErrDisplayNameLength       = newError("user.display_name_length")
+	ErrPasswordLength          = newError("user.password_length")
+	ErrPasswordIncorrect       = newError("user.password_incorrect")
+	ErrTimezoneUnknown         = newError("user.timezone_unknown")
+	ErrSavingsTargetOutOfOrder = newError("user.savings_target_out_of_order")
+	ErrInvalidPercent          = newError("percent.invalid")
+	ErrUserNotFound            = newError("user.not_found")
+	ErrTokenNameLength         = newError("token.name_length")
+	ErrTokenNotFound           = newError("token.not_found")
+	// ErrInvalidCredentials answers an unknown email and a wrong password alike, so log-in never tells
+	// whether an account exists.
+	ErrInvalidCredentials = newError("auth.invalid_credentials")
+	ErrSignUpDisabled     = newError("auth.signup_disabled")
+	ErrRateLimited        = newError("auth.rate_limited")
+)

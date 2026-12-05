@@ -3,6 +3,7 @@
 The use cases are what HTTP and MCP can ask of Horizon Money, and the HTTP API is the first door onto
 them. The design is `docs/specs/2026-11-30-use-cases-and-http-api-design.md`; the decisions are ADR-0017
 (the caller's identity), ADR-0018 (HTTP conventions) and ADR-0019 (series edits and currency changes).
+Accounts and the authenticator are in [`accounts.md`](accounts.md) (ADR-0020, ADR-0021).
 
 ## Files
 
@@ -11,7 +12,9 @@ them. The design is `docs/specs/2026-11-30-use-cases-and-http-api-design.md`; th
 | `internal/app/app.go` | `Services` (one service per aggregate), `New`, and what they share: `today`, `finish`, `notFound` |
 | `internal/app/<aggregate>.go` | workspaces (with the forecast), tags, movements, transfers, checked days and the read views |
 | `internal/adapter/httpapi/router.go` | `NewRouter`, `OpenAPI`, the Huma configuration, `operation` and `withID` |
-| `internal/adapter/httpapi/auth.go` | the `Authenticator` slot, `NoAccounts` and the middleware that runs it |
+| `internal/adapter/httpapi/auth.go` | the `Authenticator` slot, `Caller`, `NoAccounts` and the middleware that runs it |
+| `internal/adapter/httpapi/credentials.go` | `Credentials`, the production authenticator, and `SessionCookie` |
+| `internal/adapter/httpapi/clientip.go` | `ClientIP`, the client's address behind trusted proxies |
 | `internal/adapter/httpapi/problem.go` | `Problem` (RFC 9457), the status of each code, Huma's own errors as problems |
 | `internal/adapter/httpapi/observe.go` | the request id and the one access line per request |
 | `internal/adapter/httpapi/<aggregate>.go` | DTOs and the operations of each aggregate |
@@ -22,18 +25,19 @@ them. The design is `docs/specs/2026-11-30-use-cases-and-http-api-design.md`; th
 
 1. `observe` gives the request an id: a well-formed `X-Request-Id` is kept, and anything else is
    replaced. The id is put in the context and returned.
-2. Huma routes it. On an `/api/v1` operation, the auth middleware asks the `Authenticator` who is calling.
-   A refusal is a 401; a caller's id goes in the context.
-3. The handler parses ids and dates with the domain's parsers, then calls **one** use case with the
+2. `CrossOriginProtection` refuses a cross-origin browser write with 403 `request.cross_origin`.
+3. Huma routes it. On an `/api/v1` operation, the auth middleware asks the `Authenticator` who is calling.
+   A refusal is a 401, and a token on a session-only operation is a 403; the caller goes in the context.
+4. The handler parses ids and dates with the domain's parsers, then calls **one** use case with the
    caller's id. Amounts go in as decimal text.
-4. The use case:
+5. The use case:
    - validates with `internal/domain`;
    - loads what it names, scoped to the caller, so another user's id is `<entity>.not_found`;
    - applies the product rules;
    - writes through the ports, in one `Store.InTx` when several rows change;
    - logs `info` on success and `warn` with the code on a refusal.
-5. The handler maps the result to a DTO, or the error to a problem (`problemFrom`).
-6. `observe` logs `http.request.served` with the method, route pattern, status, duration and ids.
+6. The handler maps the result to a DTO, or the error to a problem (`problemFrom`).
+7. `observe` logs `http.request.served` with the method, route pattern, status, duration and ids.
 
 ## Operations (`/api/v1`)
 
@@ -46,6 +50,7 @@ them. The design is `docs/specs/2026-11-30-use-cases-and-http-api-design.md`; th
 | Transfers | `POST /transfers`, `GET`/`DELETE /transfers/{id}` |
 | Checked days | `PUT`/`DELETE /workspaces/{id}/days/{date}/check` |
 | Read views | `/workspaces/{id}/days?month=`, `/days/{date}`, `/horizon`, `/months/{month}`, `/years/{year}`, `/tags-summary?month=` |
+| Me | `GET`/`PATCH /me` (profile and settings), `PUT /me/password`, `GET`/`POST /me/tokens`, `DELETE /me/tokens/{id}`; password and tokens take a session only |
 
 `/healthz`, `/api/openapi.json` and `/api/docs` need no caller.
 
@@ -80,5 +85,6 @@ use case writes the plan in one transaction (ADR-0019).
 | Unit | `api_test.go`: every operation needs a caller, statuses per code, request ids, the access line, a stable OpenAPI document | nothing |
 | Integration | `<aggregate>_test.go` with `harness_test.go`: the use cases through `httptest`, another user's ids, exact DTO fields, the §4.14 fixture | `TEST_DATABASE_URL` |
 
-The harness uses a fixed clock and an authenticator whose token is the user id. `pgtest.Shared` gives the
+The harness uses a fixed clock and an authenticator whose token is the user id; the account tests use the
+real one (`accounts.md`). `pgtest.Shared` gives the
 package one migrated database. Only the authenticator is fake: there are no in-memory repositories.

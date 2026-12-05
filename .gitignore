@@ -19,6 +19,8 @@ coverage/
 
 # Go
 apps/api/bin/
+# `go build ./cmd/horizon-money` run inside apps/api writes the binary here.
+apps/api/horizon-money
 *.test
 *.out
 *.coverprofile
