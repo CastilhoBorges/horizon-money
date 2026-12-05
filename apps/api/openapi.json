@@ -729,6 +729,11 @@
               "America/Sao_Paulo"
             ],
             "type": "string"
+          },
+          "today": {
+            "description": "Today's date in the caller's timezone: the forecast counts on the days after it.",
+            "format": "date",
+            "type": "string"
           }
         },
         "required": [
@@ -738,7 +743,8 @@
           "timezone",
           "main_currency",
           "savings_rate_target_min",
-          "savings_rate_target_max"
+          "savings_rate_target_max",
+          "today"
         ],
         "type": "object"
       },

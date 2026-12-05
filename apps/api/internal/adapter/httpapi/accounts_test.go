@@ -174,7 +174,7 @@ func TestAuth_SessionCookieIdentifiesTheCaller(t *testing.T) {
 	rec := a.expect(http.MethodGet, pathMe, nil, a.withSession(p.session), http.StatusOK, &me)
 	want := object{
 		"id": p.id.String(), "email": p.email, keyDisplayName: "Test Person", keyTimezone: "America/Sao_Paulo",
-		"main_currency": brl, keySavingsMin: "20.00", keySavingsMax: "30.00",
+		"main_currency": brl, keySavingsMin: "20.00", keySavingsMax: "30.00", "today": "2026-11-15",
 	}
 	if !equalJSON(me, want) {
 		t.Errorf("GET /me = %v, want %v", me, want)
@@ -273,6 +273,7 @@ func TestMe_EditsTheSettings(t *testing.T) {
 	a := newRealAPI(t)
 	p := a.person()
 	session := a.withSession(p.session)
+	a.clock.at = time.Date(2026, time.November, 16, 1, 30, 0, 0, time.UTC) // still the 15th in São Paulo
 
 	var me object
 	a.expect(http.MethodPatch, pathMe, object{
@@ -281,7 +282,7 @@ func TestMe_EditsTheSettings(t *testing.T) {
 	}, session, http.StatusOK, &me)
 	want := object{
 		"id": p.id.String(), "email": p.email, keyDisplayName: "Ana S.", keyTimezone: "Europe/Lisbon",
-		"main_currency": "USD", keySavingsMin: "15.00", keySavingsMax: "27.50",
+		"main_currency": "USD", keySavingsMin: "15.00", keySavingsMax: "27.50", "today": "2026-11-16",
 	}
 	if !equalJSON(me, want) {
 		t.Errorf("PATCH /me = %v, want %v", me, want)

@@ -337,36 +337,51 @@ func (s *Accounts) TokenCaller(ctx context.Context, token string) (domain.ID, er
 	return stored.UserID, nil
 }
 
-// Me is the caller with their settings.
-func (s *Accounts) Me(ctx context.Context, userID domain.ID) (domain.User, error) {
-	u, err := s.repos().Users.Get(ctx, userID)
-	return u, notFound(err, domain.ErrUserNotFound)
+// Profile is the caller with their settings and their current date, which decides where the forecast
+// starts (§4.2). A client's own clock or timezone may not match it.
+type Profile struct {
+	domain.User
+	Today domain.Date
 }
 
-// UpdateSettings edits the caller's display name, timezone, main currency and savings band.
-func (s *Accounts) UpdateSettings(ctx context.Context, userID domain.ID, change SettingsChange) (domain.User, error) {
-	u, err := s.updateSettings(ctx, userID, change)
+// Me is the caller's profile.
+func (s *Accounts) Me(ctx context.Context, userID domain.ID) (Profile, error) {
+	today, u, err := s.today(ctx, userID)
+	if err != nil {
+		return Profile{}, notFound(err, domain.ErrUserNotFound)
+	}
+	return Profile{User: u, Today: today}, nil
+}
+
+// UpdateSettings edits the caller's display name, timezone, main currency and savings band, and returns
+// the profile with today in the new timezone.
+func (s *Accounts) UpdateSettings(ctx context.Context, userID domain.ID, change SettingsChange) (Profile, error) {
+	p, err := s.updateSettings(ctx, userID, change)
 	if err == nil {
 		s.log.InfoContext(ctx, "accounts.update_settings.done", "user_id", userID.String())
 	}
-	return u, s.finish(ctx, "accounts.update_settings", err)
+	return p, s.finish(ctx, "accounts.update_settings", err)
 }
 
-func (s *Accounts) updateSettings(ctx context.Context, userID domain.ID, change SettingsChange) (domain.User, error) {
-	u, err := s.Me(ctx, userID)
+func (s *Accounts) updateSettings(ctx context.Context, userID domain.ID, change SettingsChange) (Profile, error) {
+	u, err := s.repos().Users.Get(ctx, userID)
 	if err != nil {
-		return domain.User{}, err
+		return Profile{}, notFound(err, domain.ErrUserNotFound)
 	}
 	if u, err = applyProfile(u, change); err != nil {
-		return domain.User{}, err
+		return Profile{}, err
 	}
 	if u.SavingsTarget, err = applyBand(u.SavingsTarget, change); err != nil {
-		return domain.User{}, err
+		return Profile{}, err
 	}
 	if err := s.repos().Users.UpdateSettings(ctx, u); err != nil {
-		return domain.User{}, notFound(err, domain.ErrUserNotFound)
+		return Profile{}, notFound(err, domain.ErrUserNotFound)
 	}
-	return u, nil
+	today, err := s.todayOf(ctx, u)
+	if err != nil {
+		return Profile{}, err
+	}
+	return Profile{User: u, Today: today}, nil
 }
 
 // applyProfile applies the display name, timezone and main currency a change names.

@@ -1,9 +1,6 @@
 package dto
 
-import (
-	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
-	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
-)
+import "github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 
 // MeBody is the caller's profile and settings. It never carries a credential (golden rule 13).
 type MeBody struct {
@@ -14,10 +11,12 @@ type MeBody struct {
 	MainCurrency         string `json:"main_currency" example:"BRL" doc:"Currency of the consolidated view."`
 	SavingsRateTargetMin string `json:"savings_rate_target_min" example:"20.00" doc:"Lower bound of the ideal savings rate, in percent."`
 	SavingsRateTargetMax string `json:"savings_rate_target_max" example:"30.00" doc:"Upper bound of the ideal savings rate, in percent."`
+	Today                string `json:"today" format:"date" doc:"Today's date in the caller's timezone: the forecast counts on the days after it."`
 }
 
 // Me maps the caller's profile.
-func Me(u domain.User) MeBody {
+func Me(p app.Profile) MeBody {
+	u := p.User
 	return MeBody{
 		ID:                   u.ID.String(),
 		Email:                u.Email,
@@ -26,6 +25,7 @@ func Me(u domain.User) MeBody {
 		MainCurrency:         u.MainCurrency.Code(),
 		SavingsRateTargetMin: u.SavingsTarget.Min.Format(),
 		SavingsRateTargetMax: u.SavingsTarget.Max.Format(),
+		Today:                p.Today.String(),
 	}
 }
 
