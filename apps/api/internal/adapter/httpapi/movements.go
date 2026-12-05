@@ -108,18 +108,11 @@ func registerMovements(api huma.API, uc *app.Movements, views *app.Views) {
 func listMovements(views *app.Views) func(context.Context, *listMovementsInput) (*listMovementsOutput, error) {
 	return func(ctx context.Context, in *listMovementsInput) (*listMovementsOutput, error) {
 		return withID(in.WorkspaceID, func(workspaceID domain.ID) (*listMovementsOutput, error) {
-			q := app.LinesQuery{WorkspaceID: workspaceID, Type: domain.MovementType(in.Type), Limit: in.Limit, Offset: in.Offset}
-			var err error
-			if q.From, err = domain.ParseDate(in.From); err != nil {
+			q, err := dto.MovementsQuery{
+				From: in.From, To: in.To, Type: in.Type, TagID: in.TagID, Limit: in.Limit, Offset: in.Offset,
+			}.Query(workspaceID)
+			if err != nil {
 				return nil, err
-			}
-			if q.To, err = domain.ParseDate(in.To); err != nil {
-				return nil, err
-			}
-			if in.TagID != "" {
-				if q.TagID, err = domain.ParseID(in.TagID); err != nil {
-					return nil, err
-				}
 			}
 			page, err := views.Movements(ctx, caller(ctx), q)
 			if err != nil {

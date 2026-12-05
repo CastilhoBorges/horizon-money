@@ -220,3 +220,15 @@ func TagTotals(v app.TagTotals) TagsSummaryOutputBody {
 	}
 	return out
 }
+
+// OptionalMonth reads a YYYY-MM month; empty text is no month.
+func OptionalMonth(s string) (*domain.Month, error) {
+	if s == "" {
+		return nil, nil
+	}
+	m, err := domain.ParseMonth(s)
+	if err != nil {
+		return nil, err
+	}
+	return &m, nil
+}

@@ -49,6 +49,9 @@ func Movement(m app.Movement) MovementBody {
 	return out
 }
 
+// NoRepetition is the frequency of a one-off, which a new movement may also state.
+const NoRepetition = "none"
+
 // CreateMovementInputBody is a new one-off movement or series.
 type CreateMovementInputBody struct {
 	Type        string            `json:"type" example:"expense" doc:"income, expense, daily, saving or card. The type gives the sign: income adds, every other type subtracts."`
@@ -80,7 +83,7 @@ func (b CreateMovementInputBody) Input(workspaceID domain.ID) (app.NewMovementIn
 		WorkspaceID: workspaceID, Type: domain.MovementType(b.Type), Amount: b.Amount, Date: day,
 		Description: b.Description, TagIDs: tags,
 	}
-	if rep := b.Repetition; rep != nil && rep.Frequency != "none" {
+	if rep := b.Repetition; rep != nil && rep.Frequency != NoRepetition {
 		in.Repetition = app.Repetition{Frequency: domain.Frequency(rep.Frequency), Installments: rep.Installments}
 		if in.Repetition.End, err = OptionalDate(rep.EndDate); err != nil {
 			return app.NewMovementInput{}, err
@@ -200,4 +203,28 @@ func IDStrings(ids []domain.ID) []string {
 		out = append(out, id.String())
 	}
 	return out
+}
+
+// MovementsQuery asks for a page of a workspace's movement lines, as the doors receive it.
+type MovementsQuery struct {
+	From, To, Type, TagID string
+	Limit, Offset         int
+}
+
+// Query is the use case's input for the workspace.
+func (q MovementsQuery) Query(workspaceID domain.ID) (app.LinesQuery, error) {
+	out := app.LinesQuery{WorkspaceID: workspaceID, Type: domain.MovementType(q.Type), Limit: q.Limit, Offset: q.Offset}
+	var err error
+	if out.From, err = domain.ParseDate(q.From); err != nil {
+		return app.LinesQuery{}, err
+	}
+	if out.To, err = domain.ParseDate(q.To); err != nil {
+		return app.LinesQuery{}, err
+	}
+	if q.TagID != "" {
+		if out.TagID, err = domain.ParseID(q.TagID); err != nil {
+			return app.LinesQuery{}, err
+		}
+	}
+	return out, nil
 }

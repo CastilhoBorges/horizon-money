@@ -97,13 +97,9 @@ func monthTable(views *app.Views) func(context.Context, *monthTableInput) (*days
 func horizon(views *app.Views) func(context.Context, *horizonInput) (*daysOutput, error) {
 	return func(ctx context.Context, in *horizonInput) (*daysOutput, error) {
 		return withID(in.ID, func(id domain.ID) (*daysOutput, error) {
-			var from *domain.Month
-			if in.From != "" {
-				m, err := domain.ParseMonth(in.From)
-				if err != nil {
-					return nil, err
-				}
-				from = &m
+			from, err := dto.OptionalMonth(in.From)
+			if err != nil {
+				return nil, err
 			}
 			v, err := views.Horizon(ctx, caller(ctx), id, from, in.Months)
 			if err != nil {
