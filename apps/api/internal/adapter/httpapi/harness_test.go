@@ -215,12 +215,15 @@ const (
 	keyMovementID         = "movement_id"
 	keyMonth              = "month"
 	keyRepetition         = "repetition"
+	keyRangeFrom          = "from" // the first day or month of a range
+	keyRangeTo            = "to"
 
 	monthly    = "monthly"
 	homeName   = "Home"
 	foodName   = "Food"
 	marketName = "Market"
 	oct31      = "2026-10-31" // the day before the test workspaces' start
+	nov30      = "2026-11-30"
 )
 
 // newWorkspace creates a BRL workspace with D0 = 2026-11-01 and 250.00.

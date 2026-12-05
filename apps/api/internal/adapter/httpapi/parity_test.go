@@ -4,6 +4,7 @@ package httpapi_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -14,29 +15,58 @@ import (
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
 )
 
-// readView is one read view of the parity test: the route pattern the OpenAPI document names it by, and
-// the path the test calls on the §4.14 fixture.
+// readView is one read view of the parity test: the route pattern the OpenAPI document names it by, the
+// path the test calls on the §4.14 fixture, and the MCP tool with the arguments that ask the same.
 type readView struct {
 	name    string
 	pattern string
 	path    string
+	tool    string
+	args    object
 }
 
 func readViews(w workspace) []readView {
 	ws := wsPath(w)
+	in := func(extra object) object {
+		args := object{keyWorkspaceID: w.ID}
+		maps.Copy(args, extra)
+		return args
+	}
 	return []readView{
-		{"month table", "/api/v1/workspaces/{id}/days", ws + "/days?month=" + novMonth},
-		{"horizon", "/api/v1/workspaces/{id}/horizon", ws + "/horizon?from=" + novMonth + "&months=2"},
-		{"day detail", "/api/v1/workspaces/{id}/days/{date}", ws + "/days/2026-11-10"},
-		{"month summary", "/api/v1/workspaces/{id}/months/{month}", ws + "/months/" + novMonth},
-		{"year summary", "/api/v1/workspaces/{id}/years/{year}", ws + "/years/2026"},
-		{"tag totals", "/api/v1/workspaces/{id}/tags-summary", ws + "/tags-summary?month=" + novMonth},
-		{"movement list", "/api/v1/workspaces/{id}/movements", ws + "/movements?from=2026-11-01&to=2026-11-30"},
+		{
+			"month table", "/api/v1/workspaces/{id}/days", ws + "/days?month=" + novMonth,
+			"horizon_get_month_table", in(object{keyMonth: novMonth}),
+		},
+		{
+			"horizon", "/api/v1/workspaces/{id}/horizon", ws + "/horizon?from=" + novMonth + "&months=2",
+			"horizon_get_horizon", in(object{keyRangeFrom: novMonth, "months": 2}),
+		},
+		{
+			"day detail", "/api/v1/workspaces/{id}/days/{date}", ws + "/days/" + nov10,
+			"horizon_get_day", in(object{keyDate: nov10}),
+		},
+		{
+			"month summary", "/api/v1/workspaces/{id}/months/{month}", ws + "/months/" + novMonth,
+			"horizon_get_month_summary", in(object{keyMonth: novMonth}),
+		},
+		{
+			"year summary", "/api/v1/workspaces/{id}/years/{year}", ws + "/years/2026",
+			"horizon_get_year_summary", in(object{"year": "2026"}),
+		},
+		{
+			"tag totals", "/api/v1/workspaces/{id}/tags-summary", ws + "/tags-summary?month=" + novMonth,
+			"horizon_get_tag_totals", in(object{keyMonth: novMonth}),
+		},
+		{
+			"movement list", "/api/v1/workspaces/{id}/movements", ws + "/movements?from=2026-11-01&to=2026-11-30",
+			"horizon_list_movements", in(object{keyRangeFrom: nov01, keyRangeTo: nov30}),
+		},
 	}
 }
 
 // TestParity_ReadViews checks every read view on the §4.14 fixture, plus a tagged movement and a
-// transfer: its HTTP body validates against the schema the OpenAPI document gives it.
+// transfer: its HTTP body validates against the schema the OpenAPI document gives it, and the MCP tool
+// that asks the same returns that very body as its structured content (golden rule 8).
 func TestParity_ReadViews(t *testing.T) {
 	t.Parallel()
 
@@ -51,10 +81,14 @@ func TestParity_ReadViews(t *testing.T) {
 	for _, v := range readViews(w) {
 		t.Run(v.name, func(t *testing.T) {
 			t.Parallel()
-			var body any
+			var body, structured any
 			c.with(t).call(http.MethodGet, v.path, nil, http.StatusOK, &body)
 			if err := responseSchema(t, v.pattern).Validate(body); err != nil {
 				t.Errorf("GET %s does not match its OpenAPI schema: %v", v.pattern, err)
+			}
+			c.with(t).toolOK(v.tool, v.args, &structured)
+			if !equalJSON(structured, body) {
+				t.Errorf("%s returns\n%v\nwhile GET %s returns\n%v", v.tool, structured, v.pattern, body)
 			}
 		})
 	}

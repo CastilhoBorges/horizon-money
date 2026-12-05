@@ -126,7 +126,7 @@ func (s mcpScenario) movements(w workspace, tagID any) {
 	}, nil)
 	s.ok("horizon_delete_movement", object{keyMovementID: oneOff["id"]}, nil)
 	var lines struct{ Movements []object }
-	s.ok("horizon_list_movements", object{keyWorkspaceID: w.ID, "from": nov01, "to": "2026-11-30"}, &lines)
+	s.ok("horizon_list_movements", object{keyWorkspaceID: w.ID, keyRangeFrom: nov01, keyRangeTo: nov30}, &lines)
 	if len(lines.Movements) != 1 || lines.Movements[0][keyAmount] != "120.00" || lines.Movements[0]["occurrence"] != nov10 {
 		s.t.Errorf("horizon_list_movements = %v, want only the rent's edited occurrence", lines.Movements)
 	}
@@ -262,7 +262,7 @@ func TestMCP_LargeResultsReadAsCompactText(t *testing.T) {
 	}{
 		"horizon_get_month_table":  {with(object{keyMonth: novMonth}), "Balance table in BRL, 2026-11-01 to 2026-11-30."},
 		"horizon_get_horizon":      {ws, "Balance table in BRL, 2026-11-01 to 2027-01-31."},
-		"horizon_list_movements":   {with(object{"from": nov01, "to": "2026-11-30"}), "Movement lines in BRL."},
+		"horizon_list_movements":   {with(object{keyRangeFrom: nov01, keyRangeTo: nov30}), "Movement lines in BRL."},
 		"horizon_get_year_summary": {with(object{"year": "2026"}), "Year 2026 in BRL."},
 		"horizon_get_tag_totals":   {with(object{keyMonth: novMonth}), "Totals per tag in BRL, 2026-11."},
 	} {
