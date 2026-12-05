@@ -64,6 +64,11 @@ identifiers, API fields, MCP tool names and docs.
 | Term | Meaning |
 |---|---|
 | connector | Horizon Money as seen from an AI agent: the MCP server at `/mcp` |
+| tool | One thing an agent can ask the connector (`horizon_…`); each calls one use case |
+| prompt | A ready-made script for an agent, built from the tools: `close_month`, `can_i_afford`, `log_spending` |
+| compact text | The short text of a large tool result, one line per row with zero amounts left out; the full DTO is the structured content |
+| hint (MCP) | The text after a refusal's code that tells an agent what to do next, e.g. ask the user for the scope |
+| today | The caller's current date in their timezone; the forecast counts on the days after it |
 | personal access token (PAT) | A bearer token a user creates for scripts and developer tools (`hm_pat_…`); it cannot manage credentials |
 | session | A signed-in browser, held in the `__Host-hm_session` cookie; ends after 30 days unused or 90 days old |
 | session-only operation | An API operation that takes a session but not a token: changing the password and managing tokens |
