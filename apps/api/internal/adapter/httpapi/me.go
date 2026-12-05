@@ -7,46 +7,16 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/dto"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 )
 
 const meTag = "Me"
 
-// meBody is the caller's profile and settings. It never carries a credential (golden rule 13).
-type meBody struct {
-	ID                   string `json:"id" format:"uuid"`
-	Email                string `json:"email"`
-	DisplayName          string `json:"display_name"`
-	Timezone             string `json:"timezone" example:"America/Sao_Paulo" doc:"IANA name; defines today."`
-	MainCurrency         string `json:"main_currency" example:"BRL" doc:"Currency of the consolidated view."`
-	SavingsRateTargetMin string `json:"savings_rate_target_min" example:"20.00" doc:"Lower bound of the ideal savings rate, in percent."`
-	SavingsRateTargetMax string `json:"savings_rate_target_max" example:"30.00" doc:"Upper bound of the ideal savings rate, in percent."`
-}
+type meOutput struct{ Body dto.MeBody }
 
-func meDTO(u domain.User) meBody {
-	return meBody{
-		ID:                   u.ID.String(),
-		Email:                u.Email,
-		DisplayName:          u.DisplayName,
-		Timezone:             u.Timezone,
-		MainCurrency:         u.MainCurrency.Code(),
-		SavingsRateTargetMin: u.SavingsTarget.Min.Format(),
-		SavingsRateTargetMax: u.SavingsTarget.Max.Format(),
-	}
-}
-
-type meOutput struct{ Body meBody }
-
-type updateMeInput struct {
-	Body struct {
-		DisplayName          *string `json:"display_name,omitempty"`
-		Timezone             *string `json:"timezone,omitempty" example:"America/Sao_Paulo"`
-		MainCurrency         *string `json:"main_currency,omitempty" example:"BRL"`
-		SavingsRateTargetMin *string `json:"savings_rate_target_min,omitempty" example:"20" doc:"Percent, up to two decimals."`
-		SavingsRateTargetMax *string `json:"savings_rate_target_max,omitempty" example:"30" doc:"Percent, up to two decimals."`
-	}
-}
+type updateMeInput struct{ Body dto.UpdateMeInputBody }
 
 type changePasswordInput struct {
 	Body struct {
@@ -106,22 +76,16 @@ func registerMe(api huma.API, uc *app.Accounts) {
 			if err != nil {
 				return nil, problemFrom(err)
 			}
-			return &meOutput{Body: meDTO(u)}, nil
+			return &meOutput{Body: dto.Me(u)}, nil
 		})
 
 	huma.Register(api, operation(http.MethodPatch, "/me", "update-me", "Edit the caller's settings", meTag),
 		func(ctx context.Context, in *updateMeInput) (*meOutput, error) {
-			u, err := uc.UpdateSettings(ctx, caller(ctx), app.SettingsChange{
-				DisplayName:      in.Body.DisplayName,
-				Timezone:         in.Body.Timezone,
-				MainCurrency:     in.Body.MainCurrency,
-				SavingsTargetMin: in.Body.SavingsRateTargetMin,
-				SavingsTargetMax: in.Body.SavingsRateTargetMax,
-			})
+			u, err := uc.UpdateSettings(ctx, caller(ctx), in.Body.Change())
 			if err != nil {
 				return nil, problemFrom(err)
 			}
-			return &meOutput{Body: meDTO(u)}, nil
+			return &meOutput{Body: dto.Me(u)}, nil
 		})
 
 	password := sessionOperation(http.MethodPut, "/me/password", "change-password",

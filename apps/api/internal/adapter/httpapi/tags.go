@@ -6,37 +6,17 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/dto"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
-	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 )
 
 const tagsTag = "Tags"
 
-// tagBody is a tag as clients see it.
-type tagBody struct {
-	ID    string `json:"id" format:"uuid"`
-	Name  string `json:"name"`
-	Color string `json:"color" example:"blue" doc:"One of gray, blue, yellow, green, red, purple, pink, brown."`
-}
+type tagOutput struct{ Body dto.TagBody }
 
-func tagDTO(t domain.Tag) tagBody {
-	return tagBody{ID: t.ID.String(), Name: t.Name, Color: string(t.Color)}
-}
+type createTagInput struct{ Body dto.CreateTagInputBody }
 
-type tagOutput struct{ Body tagBody }
-
-type createTagInput struct {
-	Body struct {
-		Name  string `json:"name" doc:"Unique per user, ignoring case."`
-		Color string `json:"color" example:"blue"`
-	}
-}
-
-type listTagsOutput struct {
-	Body struct {
-		Tags []tagBody `json:"tags" doc:"Sorted by name, ignoring case."`
-	}
-}
+type listTagsOutput struct{ Body dto.ListTagsOutputBody }
 
 func registerTags(api huma.API, uc *app.Tags) {
 	create := operation(http.MethodPost, "/tags", "create-tag", "Create a tag", tagsTag)
@@ -46,7 +26,7 @@ func registerTags(api huma.API, uc *app.Tags) {
 		if err != nil {
 			return nil, problemFrom(err)
 		}
-		return &tagOutput{Body: tagDTO(t)}, nil
+		return &tagOutput{Body: dto.Tag(t)}, nil
 	})
 
 	huma.Register(api, operation(http.MethodGet, "/tags", "list-tags", "List tags", tagsTag),
@@ -55,11 +35,6 @@ func registerTags(api huma.API, uc *app.Tags) {
 			if err != nil {
 				return nil, problemFrom(err)
 			}
-			out := &listTagsOutput{}
-			out.Body.Tags = make([]tagBody, 0, len(tags))
-			for _, t := range tags {
-				out.Body.Tags = append(out.Body.Tags, tagDTO(t))
-			}
-			return out, nil
+			return &listTagsOutput{Body: dto.Tags(tags)}, nil
 		})
 }
