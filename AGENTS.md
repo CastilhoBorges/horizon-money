@@ -36,6 +36,14 @@ The approved design lives in `docs/specs/`. Read the relevant spec before changi
 
 1. **Strict TDD.** Write the test first, watch it fail, then implement to green.
    - **Never edit a test to force a pass.** Tests encode the business rule. If one looks wrong, raise it.
+   - **A decided change starts in its tests.** When the maintainer changes a behaviour on purpose, the
+     tests that check the old behaviour change first:
+     1. edit the test to expect the new behaviour;
+     2. run it and see red;
+     3. fix the implementation where it went red;
+     4. run it again for green.
+
+     This is the ordinary loop and needs no separate approval. The spec or plan lists those tests.
    - Load the `tdd` skill before writing tests.
    - Agree the test seams with the maintainer before the first test of a feature.
    - There are two suites: unit (no Docker) and integration (real Postgres).
