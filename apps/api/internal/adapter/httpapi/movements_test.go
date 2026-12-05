@@ -98,7 +98,7 @@ func TestMovements_CreateAndGet(t *testing.T) {
 		keyType: expense, keyAmount: "45.9", keyDate: nov03, keyDesc: "Pharmacy", "tag_ids": []string{tag},
 	}, http.StatusCreated, &created)
 	want := object{
-		"id": created["id"], "workspace_id": w.ID, keyType: expense, keyAmount: "45.90", keyCurrency: brl,
+		"id": created["id"], keyWorkspaceID: w.ID, keyType: expense, keyAmount: "45.90", keyCurrency: brl,
 		keyDate: nov03, keyDesc: "Pharmacy", "tag_ids": []any{tag},
 	}
 	if !equalJSON(created, want) {
@@ -113,16 +113,16 @@ func TestMovements_CreateAndGet(t *testing.T) {
 	var phone object
 	c.call(http.MethodPost, "/api/v1/workspaces/"+w.ID+"/movements", object{
 		keyType: "card", keyAmount: "1000.00", keyDate: "2026-10-10", keyDesc: "Phone",
-		"repetition": object{keyFrequency: installments, installments: 3},
+		keyRepetition: object{keyFrequency: installments, installments: 3},
 	}, http.StatusCreated, &phone)
 	wantRepetition := object{keyFrequency: installments, installments: float64(3), "first_part": float64(1), "last_amount": "333.34"}
-	if phone[keyAmount] != "333.33" || !equalJSON(phone["repetition"], wantRepetition) {
+	if phone[keyAmount] != "333.33" || !equalJSON(phone[keyRepetition], wantRepetition) {
 		t.Errorf("installments = %v, want parts of 333.33 and a last of 333.34", phone)
 	}
 
 	c.call(http.MethodPost, "/api/v1/workspaces/"+w.ID+"/movements", object{
 		keyType: expense, keyAmount: "1500", keyDate: "2026-09-05", keyDesc: "Rent",
-		"repetition": object{keyFrequency: "monthly", "end_date": "2027-01-31"},
+		keyRepetition: object{keyFrequency: monthly, "end_date": "2027-01-31"},
 	}, http.StatusCreated, nil)
 
 	// The series that began before D0 count from D0 on; the phone's first part (Oct 10) does not.
@@ -153,13 +153,13 @@ func TestMovements_RefuseBadInput(t *testing.T) {
 		status int
 		code   string
 	}{
-		{name: "one-off before D0", body: valid(func(b object) { b[keyDate] = "2026-10-31" }), status: 422, code: "movement.before_start_date"},
+		{name: "one-off before D0", body: valid(func(b object) { b[keyDate] = oct31 }), status: 422, code: "movement.before_start_date"},
 		{name: "zero amount", body: valid(func(b object) { b[keyAmount] = "0" }), status: 422, code: "movement.amount_not_positive"},
 		{name: "unknown type", body: valid(func(b object) { b[keyType] = "gift" }), status: 422, code: "movement.type_unknown"},
 		{name: "long description", body: valid(func(b object) { b[keyDesc] = strings.Repeat("a", 101) }), status: 422, code: "description.too_long"},
-		{name: "unknown frequency", body: valid(func(b object) { b["repetition"] = object{keyFrequency: "yearly"} }), status: 422, code: "series.frequency_unknown"},
-		{name: "one installment", body: valid(func(b object) { b["repetition"] = object{keyFrequency: installments, installments: 1} }), status: 422, code: "series.installments_out_of_range"},
-		{name: "end before start", body: valid(func(b object) { b["repetition"] = object{keyFrequency: "weekly", "end_date": "2026-11-01"} }), status: 422, code: "series.end_before_start"},
+		{name: "unknown frequency", body: valid(func(b object) { b[keyRepetition] = object{keyFrequency: "yearly"} }), status: 422, code: "series.frequency_unknown"},
+		{name: "one installment", body: valid(func(b object) { b[keyRepetition] = object{keyFrequency: installments, installments: 1} }), status: 422, code: "series.installments_out_of_range"},
+		{name: "end before start", body: valid(func(b object) { b[keyRepetition] = object{keyFrequency: "weekly", "end_date": "2026-11-01"} }), status: 422, code: "series.end_before_start"},
 		{name: "another user's tag", body: valid(func(b object) { b["tag_ids"] = []string{foreignTag} }), status: 404, code: "tag.not_found"},
 		{name: "malformed tag id", body: valid(func(b object) { b["tag_ids"] = []string{"x"} }), status: 400, code: "id.invalid"},
 		{name: "bad date", body: valid(func(b object) { b[keyDate] = "3/11/2026" }), status: 400, code: codeDateInvalid},
@@ -180,7 +180,7 @@ func TestMovements_ListFiltersAndPages(t *testing.T) {
 
 	c := newClient(t)
 	w := c.newWorkspace(mainName)
-	home := c.newTag("Home")
+	home := c.newTag(homeName)
 	base := "/api/v1/workspaces/" + w.ID + "/movements"
 	for i, typ := range []string{expense, "daily", "daily", "income"} {
 		body := object{keyType: typ, keyAmount: "1", keyDate: fmt.Sprintf("2026-11-0%d", i+2)}
@@ -233,7 +233,7 @@ func TestMovements_ScopedEditsAndDeletes(t *testing.T) {
 	}
 	c.call(http.MethodPost, "/api/v1/workspaces/"+w.ID+"/movements", object{
 		keyType: expense, keyAmount: "1500", keyDate: "2026-09-05", keyDesc: "Rent",
-		"repetition": object{keyFrequency: "monthly"},
+		keyRepetition: object{keyFrequency: monthly},
 	}, http.StatusCreated, &rent)
 	at := func(occurrence, scope string) string {
 		return "/api/v1/movements/" + rent.ID + "?occurrence=" + occurrence + "&scope=" + scope
@@ -291,7 +291,7 @@ func TestMovements_OneOffEditsAndDeletes(t *testing.T) {
 
 	c.call(http.MethodPatch, path, object{keyType: "daily", keyAmount: "12.50", keyDate: "2026-11-04", keyDesc: "Lunch"}, http.StatusNoContent, nil)
 	c.expectLines(w.ID, nov01, "2026-11-30", `2026-11-04 daily 12.50 "Lunch"`)
-	c.refused(http.MethodPatch, path, object{keyDate: "2026-10-31"}, 422, "movement.before_start_date")
+	c.refused(http.MethodPatch, path, object{keyDate: oct31}, 422, "movement.before_start_date")
 
 	c.call(http.MethodDelete, path, nil, http.StatusNoContent, nil)
 	c.refused(http.MethodGet, path, nil, 404, "movement.not_found")

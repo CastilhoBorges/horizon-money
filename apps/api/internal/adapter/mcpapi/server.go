@@ -16,6 +16,7 @@ import (
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/logging"
 )
 
 // Deps are what the server needs. App may be zero when only the definitions are read, as the unit tests
@@ -34,6 +35,7 @@ func NewServer(d Deps) *mcp.Server {
 	if d.Logger == nil {
 		d.Logger = slog.New(slog.DiscardHandler)
 	}
+	d.Logger = slog.New(logging.NewHandler(d.Logger.Handler())) // the request id and user id of each line
 	if d.Caller == nil {
 		d.Caller = func(context.Context) domain.ID { return domain.ID{} }
 	}

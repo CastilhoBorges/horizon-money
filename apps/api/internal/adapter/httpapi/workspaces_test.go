@@ -119,10 +119,10 @@ func TestWorkspaces_UpdateAndArchive(t *testing.T) {
 
 	var updated workspace
 	c.call(http.MethodPatch, path, object{
-		keyName: "Home", keyForecastDivisor: 31, keyInitialBalanceDate: "2026-10-01",
+		keyName: homeName, keyForecastDivisor: 31, keyInitialBalanceDate: "2026-10-01",
 		"balance_scale": object{"comfortable": "5000", "low": "500.50"},
 	}, http.StatusOK, &updated)
-	if updated.Name != "Home" || updated.ForecastDivisor != 31 || updated.InitialBalanceDate != "2026-10-01" ||
+	if updated.Name != homeName || updated.ForecastDivisor != 31 || updated.InitialBalanceDate != "2026-10-01" ||
 		updated.BalanceScale.Comfortable != "5000.00" || updated.BalanceScale.Low != "500.50" || updated.BalanceScale.Critical != "-1000.00" {
 		t.Errorf("updated = %+v", updated)
 	}
@@ -148,7 +148,7 @@ func TestWorkspaces_CurrencyChangeKeepsTheWrittenNumbers(t *testing.T) {
 	c := newClient(t)
 	w := c.newWorkspace(mainName)
 	path := "/api/v1/workspaces/" + w.ID
-	c.call(http.MethodPut, path+"/forecast", object{keyCategories: []object{{keyName: "Market", keyMonthlyAmount: "1200.00"}}}, http.StatusOK, nil)
+	c.call(http.MethodPut, path+"/forecast", object{keyCategories: []object{{keyName: marketName, keyMonthlyAmount: "1200.00"}}}, http.StatusOK, nil)
 
 	var yen workspace
 	c.call(http.MethodPatch, path, object{keyCurrency: jpy}, http.StatusOK, &yen)
@@ -253,11 +253,11 @@ func TestWorkspaces_Forecast(t *testing.T) {
 
 	var forecast object
 	c.call(http.MethodPut, path, object{keyCategories: []object{
-		{keyName: "Market", keyMonthlyAmount: "600.00"}, {keyName: "Transport", keyMonthlyAmount: "400"},
+		{keyName: marketName, keyMonthlyAmount: "600.00"}, {keyName: "Transport", keyMonthlyAmount: "400"},
 	}}, http.StatusOK, &forecast)
 	want := object{
 		keyCurrency: brl, keyForecastDivisor: float64(30), "daily_value": "33.33",
-		keyCategories: []any{object{keyName: "Market", keyMonthlyAmount: "600.00"}, object{keyName: "Transport", keyMonthlyAmount: "400.00"}},
+		keyCategories: []any{object{keyName: marketName, keyMonthlyAmount: "600.00"}, object{keyName: "Transport", keyMonthlyAmount: "400.00"}},
 	}
 	if !equalJSON(forecast, want) {
 		t.Errorf("forecast = %v, want %v", forecast, want)

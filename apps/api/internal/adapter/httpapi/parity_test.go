@@ -42,7 +42,7 @@ func TestParity_ReadViews(t *testing.T) {
 
 	c := newClientAt(t, time.Date(2026, time.November, 27, 15, 0, 0, 0, time.UTC))
 	w := acceptanceFixture(c)
-	c.add(w, expense, ten, nov10, "Groceries", c.newTag("Home"))
+	c.add(w, expense, ten, nov10, "Groceries", c.newTag(homeName))
 	other := c.newWorkspace("Savings")
 	c.call(http.MethodPost, "/api/v1/transfers", object{
 		"from_workspace_id": other.ID, "to_workspace_id": w.ID, "amount_sent": ten, "date": nov10,

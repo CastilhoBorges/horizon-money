@@ -19,6 +19,7 @@ import (
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/argon2id"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/mcpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres/pgtest"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/ratelimit"
@@ -75,12 +76,13 @@ func uniqueEmail() string {
 	return "person-" + hex.EncodeToString(suffix) + "@example.test"
 }
 
-// client calls the API as one freshly created user.
+// client calls the API as one freshly created user, over HTTP and over MCP.
 type client struct {
 	t      *testing.T
 	router http.Handler
 	repos  port.Repositories
 	userID domain.ID
+	agent  *agentConn
 }
 
 func newClient(t *testing.T) *client {
@@ -91,14 +93,24 @@ func newClient(t *testing.T) *client {
 // newClientAt is a client of an API whose clock stands at the given instant.
 func newClientAt(t *testing.T, at time.Time) *client {
 	t.Helper()
-	logger := slog.New(slog.DiscardHandler)
+	return newClientLogging(t, at, slog.New(slog.DiscardHandler))
+}
+
+// newClientLogging is a client of an API that logs to the logger. Both doors are mounted: /api/v1 and
+// /mcp, behind the test authenticator.
+func newClientLogging(t *testing.T, at time.Time, logger *slog.Logger) *client {
+	t.Helper()
 	store := postgres.NewStore(shared.Pool(t), logger)
 	u, err := store.Repositories().Users.Create(t.Context(), port.NewUser{Email: uniqueEmail(), DisplayName: "Test Person"})
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
-	router := httpapi.NewRouter(httpapi.Deps{Logger: logger, Auth: tokenAuth{}, App: newServices(store, at, logger)})
-	return &client{t: t, router: router, repos: store.Repositories(), userID: u.ID}
+	services := newServices(store, at, logger)
+	door := mcpapi.NewServer(mcpapi.Deps{App: services, Logger: logger, Version: "test", Caller: httpapi.CallerID})
+	router := httpapi.NewRouter(httpapi.Deps{
+		Logger: logger, Auth: tokenAuth{}, App: services, MCP: mcpapi.Handler(door), MCPAuth: tokenAuth{},
+	})
+	return &client{t: t, router: router, repos: store.Repositories(), userID: u.ID, agent: &agentConn{t: t}}
 }
 
 // with is the same client reporting to another test, such as a subtest.
@@ -199,6 +211,16 @@ const (
 	keyInitialBalanceDate = "initial_balance_date"
 	keyCategories         = "categories"
 	keyMonthlyAmount      = "monthly_amount"
+	keyWorkspaceID        = "workspace_id"
+	keyMovementID         = "movement_id"
+	keyMonth              = "month"
+	keyRepetition         = "repetition"
+
+	monthly    = "monthly"
+	homeName   = "Home"
+	foodName   = "Food"
+	marketName = "Market"
+	oct31      = "2026-10-31" // the day before the test workspaces' start
 )
 
 // newWorkspace creates a BRL workspace with D0 = 2026-11-01 and 250.00.

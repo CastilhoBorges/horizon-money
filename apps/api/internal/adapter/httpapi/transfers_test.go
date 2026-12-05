@@ -101,7 +101,7 @@ func TestTransfers_RefuseBadInput(t *testing.T) {
 		{name: "received required across currencies", body: valid(func(b object) { b[keyTo] = dollars.ID }), status: 422, code: "transfer.amount_received_required"},
 		{name: "long description", body: valid(func(b object) { b[keyDesc] = strings.Repeat("a", 101) }), status: 422, code: "description.too_long"},
 		{name: "NUL in the description", body: valid(func(b object) { b[keyDesc] = "a\u0000b" }), status: 422, code: "text.invalid"},
-		{name: "before the source start", body: valid(func(b object) { b[keyDate] = "2026-10-31" }), status: 422, code: "transfer.before_start_date"},
+		{name: "before the source start", body: valid(func(b object) { b[keyDate] = oct31 }), status: 422, code: "transfer.before_start_date"},
 		{name: "before the destination start", body: valid(func(b object) { b[keyTo] = dollars.ID; b[keyAmountRecv] = "2"; b[keyDate] = "2026-11-05" }), status: 422, code: "transfer.before_start_date"},
 		{name: "bad date", body: valid(func(b object) { b[keyDate] = "20/11/2026" }), status: 400, code: codeDateInvalid},
 		{name: "bad from id", body: valid(func(b object) { b[keyFrom] = "nope" }), status: 400, code: "id.invalid"},

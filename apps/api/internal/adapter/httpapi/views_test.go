@@ -150,7 +150,7 @@ func TestViews_AcceptanceFixture(t *testing.T) {
 	var summary object
 	c.call(http.MethodGet, wsPath(w)+"/months/"+novMonth, nil, http.StatusOK, &summary)
 	wantSummary := object{
-		keyCurrency: brl, "month": novMonth, "daily_forecast": "41.67",
+		keyCurrency: brl, keyMonth: novMonth, "daily_forecast": "41.67",
 		income: "7000.00", expense: "1607.55", daily: "184.20", saving: "1900.00", card: "2135.80",
 		"transfers_in": zero, "transfers_out": zero,
 		"forecast_days": float64(3), "forecast_remaining": "125.01", "elapsed_days": float64(27),
@@ -386,13 +386,13 @@ func TestViews_YearlySummary(t *testing.T) {
 	if year.Currency != brl || year.Year != 2026 || len(year.Months) != 12 {
 		t.Fatalf("year = %s %d with %d months, want BRL 2026 with 12", year.Currency, year.Year, len(year.Months))
 	}
-	if year.Months[0]["month"] != "2026-01" || year.Months[10]["month"] != novMonth || year.Months[10][income] != thousand {
+	if year.Months[0][keyMonth] != "2026-01" || year.Months[10][keyMonth] != novMonth || year.Months[10][income] != thousand {
 		t.Errorf("months = %v ... %v, want 2026-01 first and November's income 1000.00", year.Months[0], year.Months[10])
 	}
 	if year.Totals[income] != thousand || year.Totals["savings_rate"] != "25.00" || year.Totals["savings_band"] != "within" {
 		t.Errorf("totals = %v, want income 1000.00 and a savings rate of 25.00 within the band", year.Totals)
 	}
-	if _, ok := year.Totals["month"]; ok {
+	if _, ok := year.Totals[keyMonth]; ok {
 		t.Errorf("totals = %v, want the calculations only, with no month", year.Totals)
 	}
 }
@@ -417,7 +417,7 @@ func TestViews_TagTotals(t *testing.T) {
 
 	c := newClient(t)
 	w := c.newWorkspace(mainName)
-	home, health := c.newTag("Home"), c.newTag("Health")
+	home, health := c.newTag(homeName), c.newTag("Health")
 	c.newTag("Unused")
 	c.add(w, expense, "100.00", nov03, "Shared", home, health)
 	c.add(w, expense, "40.00", nov04, "Home only", home)
@@ -441,7 +441,7 @@ func TestViews_TagTotals(t *testing.T) {
 		income: zero, expense: "100.00", daily: "12.50", saving: zero, card: zero,
 	}
 	wantHome := object{
-		"tag_id": home, keyName: "Home", "color": "blue",
+		"tag_id": home, keyName: homeName, "color": "blue",
 		income: zero, expense: "140.00", daily: zero, saving: zero, card: zero,
 	}
 	if !equalJSON(got.Tags[0], wantHealth) || !equalJSON(got.Tags[1], wantHome) {

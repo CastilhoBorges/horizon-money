@@ -25,7 +25,7 @@ func TestTags_CreateAndListSortedIgnoringCase(t *testing.T) {
 	if !equalJSON(created, want) {
 		t.Errorf("created = %v, want exactly %v", created, want)
 	}
-	c.call(http.MethodPost, tagsPath, object{keyName: "Food", keyColor: "red"}, http.StatusCreated, nil)
+	c.call(http.MethodPost, tagsPath, object{keyName: foodName, keyColor: "red"}, http.StatusCreated, nil)
 	c.call(http.MethodPost, tagsPath, object{keyName: "bills", keyColor: "gray"}, http.StatusCreated, nil)
 
 	var list struct{ Tags []object }
@@ -66,9 +66,9 @@ func TestTags_RefuseBadInput(t *testing.T) {
 	}{
 		{name: "empty name", body: object{keyName: "", keyColor: blue}, status: 422, code: "tag.name_length"},
 		{name: "long name", body: object{keyName: strings.Repeat("a", 100), keyColor: blue}, status: 422, code: "tag.name_length"},
-		{name: "unknown color", body: object{keyName: "Food", keyColor: "teal"}, status: 422, code: "tag.color_unknown"},
+		{name: "unknown color", body: object{keyName: foodName, keyColor: "teal"}, status: 422, code: "tag.color_unknown"},
 		{name: "name taken ignoring case", body: object{keyName: rentName, keyColor: "red"}, status: 409, code: "tag.name_taken"},
-		{name: "missing color", body: object{keyName: "Food"}, status: 400, code: "request.invalid"},
+		{name: "missing color", body: object{keyName: foodName}, status: 400, code: "request.invalid"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

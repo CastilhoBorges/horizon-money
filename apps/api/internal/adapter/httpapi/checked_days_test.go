@@ -43,7 +43,7 @@ func TestCheckedDays_Refusals(t *testing.T) {
 	w := owner.newWorkspace(mainName)
 
 	for _, method := range []string{http.MethodPut, http.MethodDelete} {
-		owner.refused(method, checkPath(w.ID, "2026-10-31"), nil, 422, "day.before_start_date")
+		owner.refused(method, checkPath(w.ID, oct31), nil, 422, "day.before_start_date")
 		owner.refused(method, checkPath(w.ID, "31-10-2026"), nil, 400, codeDateInvalid)
 		owner.refused(method, checkPath(w.ID, "2026-02-30"), nil, 400, codeDateInvalid)
 		owner.refused(method, checkPath("not-a-uuid", nov01), nil, 400, "id.invalid")
