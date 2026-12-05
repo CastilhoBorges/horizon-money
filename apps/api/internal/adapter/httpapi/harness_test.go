@@ -157,7 +157,7 @@ func (c *client) refused(method, path string, body any, status int, code string)
 	if rec.Code != status || p.Code != code {
 		c.t.Fatalf("%s %s: %d %s, want %d %s; body %s", method, path, rec.Code, p.Code, status, code, rec.Body.String())
 	}
-	if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+	if got := rec.Header().Get("Content-Type"); got != problemJSON {
 		c.t.Errorf("%s %s: Content-Type = %q, want application/problem+json", method, path, got)
 	}
 	return p

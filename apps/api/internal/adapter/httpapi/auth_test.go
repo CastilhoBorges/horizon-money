@@ -30,7 +30,7 @@ func TestCrossSiteWritesAreRefused(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != http.StatusForbidden || body.Code != "request.cross_origin" {
 		t.Errorf("cross-site POST: %d %s, want 403 request.cross_origin", rec.Code, rec.Body.String())
 	}
-	if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+	if got := rec.Header().Get("Content-Type"); got != problemJSON {
 		t.Errorf("cross-site POST: Content-Type = %q, want application/problem+json", got)
 	}
 
