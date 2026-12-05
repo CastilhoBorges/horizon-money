@@ -9,6 +9,7 @@ This folder describes the code **as it is**. Add one file per area as the area i
 - [`domain.md`](domain.md): money, dates, series, forecast, balances and summaries (`internal/domain`)
 - [`persistence.md`](persistence.md): schema, migrations, sqlc queries, repositories and their tests
 - [`http-api.md`](http-api.md): the use cases (`internal/app`) and the HTTP API (`internal/adapter/httpapi`)
+- [`mcp.md`](mcp.md): the MCP server, its tools, prompts and compact texts (`internal/adapter/mcpapi`)
 - [`accounts.md`](accounts.md): passwords, sessions, personal access tokens, rate limits and the authenticator
 - [`account-pages.md`](account-pages.md): sign-up, log-in, onboarding and "connect your agent" (`internal/adapter/web`)
 
@@ -38,7 +39,8 @@ internal/
 ├─ port/                   secondary ports: repositories, RateProvider, Clock, mailer, …
 └─ adapter/
    ├─ httpapi/             HTTP routes (driving)
-   ├─ mcpserver/           MCP tools and prompts (driving)
+   ├─ mcpapi/              MCP tools and prompts at /mcp (driving)
+   ├─ dto/                 the response bodies HTTP and MCP share
    ├─ postgres/            repositories over sqlc (driven)
    ├─ argon2id/            password hashing (driven)
    ├─ ratelimit/           rate-limit budgets in memory (driven)
@@ -68,6 +70,7 @@ and `domain` depends on nothing. The boundaries are enforced by lint, not by con
 | Persistence (`db/`, `internal/port`, `internal/adapter/postgres`) | Built: money schema, migrations, repositories |
 | Use cases (`internal/app`) | Built: workspaces, forecast, tags, movements with scoped edits, transfers, checked days, read views |
 | HTTP (`internal/adapter/httpapi`) | Built: `/api/v1` on Huma, RFC 9457 problems, OpenAPI, session and token authentication |
+| MCP (`internal/adapter/mcpapi`) | Built: 27 tools, 3 prompts, compact texts, personal access tokens; OAuth comes with #13 |
 | Accounts | Built: passwords, sessions, personal access tokens, settings, rate limits |
 | Account pages (`internal/adapter/web`) | Built: sign-up, log-in, onboarding and "connect your agent", in pt-BR and en |
 | Everything else | See the v0.1 milestone |

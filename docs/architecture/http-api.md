@@ -1,9 +1,10 @@
 # Use cases and HTTP API (`internal/app`, `internal/adapter/httpapi`)
 
-The use cases are what HTTP and MCP can ask of Horizon Money, and the HTTP API is the first door onto
-them. The design is `docs/specs/2026-11-30-use-cases-and-http-api-design.md`; the decisions are ADR-0017
-(the caller's identity), ADR-0018 (HTTP conventions) and ADR-0019 (series edits and currency changes).
-Accounts and the authenticator are in [`accounts.md`](accounts.md) (ADR-0020, ADR-0021).
+The use cases are what HTTP and MCP can ask of Horizon Money, and the HTTP API is one door onto them; the
+MCP door ([`mcp.md`](mcp.md)) is the other, and returns the same DTOs. The design is
+`docs/specs/2026-11-30-use-cases-and-http-api-design.md`; the decisions are ADR-0017 (the caller's
+identity), ADR-0018 (HTTP conventions) and ADR-0019 (series edits and currency changes). Accounts and the
+authenticator are in [`accounts.md`](accounts.md) (ADR-0020, ADR-0021).
 
 ## Files
 
@@ -12,12 +13,13 @@ Accounts and the authenticator are in [`accounts.md`](accounts.md) (ADR-0020, AD
 | `internal/app/app.go` | `Services` (one service per aggregate), `New`, and what they share: `today`, `finish`, `notFound` |
 | `internal/app/<aggregate>.go` | workspaces (with the forecast), tags, movements, transfers, checked days and the read views |
 | `internal/adapter/httpapi/router.go` | `NewRouter`, `OpenAPI`, the Huma configuration, `operation` and `withID` |
-| `internal/adapter/httpapi/auth.go` | the `Authenticator` slot, `Caller`, `NoAccounts` and the middleware that runs it |
-| `internal/adapter/httpapi/credentials.go` | `Credentials`, the production authenticator, and `SessionCookie` |
+| `internal/adapter/httpapi/auth.go` | the `Authenticator` slot, `Caller`, `NoAccounts`, the middleware that runs it, and `requireCaller` for a mounted door such as `/mcp` |
+| `internal/adapter/httpapi/credentials.go` | `Credentials`, the production authenticator, `Bearer` (a token only, for `/mcp`), and `SessionCookie` |
 | `internal/adapter/httpapi/clientip.go` | `ClientIP`, the client's address behind trusted proxies |
 | `internal/adapter/httpapi/problem.go` | `Problem` (RFC 9457), the status of each code, Huma's own errors as problems |
 | `internal/adapter/httpapi/observe.go` | the request id and the one access line per request |
-| `internal/adapter/httpapi/<aggregate>.go` | DTOs and the operations of each aggregate |
+| `internal/adapter/httpapi/<aggregate>.go` | the operations of each aggregate, with their Huma input and output wrappers |
+| `internal/adapter/dto/` | the response bodies and request mappers HTTP and MCP share; a type's name is its OpenAPI component name |
 | `internal/logging/` | the request id and user id carried in the context onto every log line |
 | `openapi.json` | the generated OpenAPI 3.1 document, committed and checked in CI |
 
@@ -50,9 +52,13 @@ Accounts and the authenticator are in [`accounts.md`](accounts.md) (ADR-0020, AD
 | Transfers | `POST /transfers`, `GET`/`DELETE /transfers/{id}` |
 | Checked days | `PUT`/`DELETE /workspaces/{id}/days/{date}/check` |
 | Read views | `/workspaces/{id}/days?month=`, `/days/{date}`, `/horizon`, `/months/{month}`, `/years/{year}`, `/tags-summary?month=` |
-| Me | `GET`/`PATCH /me` (profile and settings), `PUT /me/password`, `GET`/`POST /me/tokens`, `DELETE /me/tokens/{id}`; password and tokens take a session only |
+| Me | `GET`/`PATCH /me` (profile, settings and `today`), `PUT /me/password`, `GET`/`POST /me/tokens`, `DELETE /me/tokens/{id}`; password and tokens take a session only |
 
-`/healthz`, `/api/openapi.json` and `/api/docs` need no caller.
+`/healthz`, `/api/openapi.json` and `/api/docs` need no caller. `/mcp` is the MCP door
+([`mcp.md`](mcp.md)).
+
+**Me.** The profile carries `today`, the caller's date in their timezone from the `Clock`: the day the
+forecast counts from, which an agent's own clock may not match.
 
 **Read views.** They build the workspace's ledger once per request (`Views.loadLedger`) and never return a
 day before D0. A `type` filter keeps only that type's total in each row, and the end balances stay

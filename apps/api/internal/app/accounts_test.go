@@ -595,6 +595,7 @@ func TestUpdateSettings(t *testing.T) {
 	w := newWorld(t)
 	in := w.signUp(email())
 	text := func(s string) *string { return &s }
+	w.clock.at = time.Date(2026, time.November, 16, 1, 30, 0, 0, time.UTC) // still the 15th in São Paulo
 
 	got, err := w.accounts.UpdateSettings(t.Context(), in.User.ID, app.SettingsChange{
 		DisplayName: text("Ana S."), Timezone: text("Europe/Lisbon"), MainCurrency: text("usd"),
@@ -606,6 +607,9 @@ func TestUpdateSettings(t *testing.T) {
 	want := domain.SavingsTarget{Min: 1500, Max: 2750}
 	if got.DisplayName != "Ana S." || got.Timezone != "Europe/Lisbon" || got.MainCurrency.Code() != "USD" || got.SavingsTarget != want {
 		t.Errorf("UpdateSettings() = %+v", got)
+	}
+	if got.Today.String() != "2026-11-16" {
+		t.Errorf("UpdateSettings() today = %v, want 2026-11-16 in the new timezone", got.Today)
 	}
 	me, err := w.accounts.Me(t.Context(), in.User.ID)
 	if err != nil || me != got {
@@ -647,7 +651,7 @@ func TestUpdateSettings_RefusesBadValues(t *testing.T) {
 		}
 	})
 	me, err := w.accounts.Me(t.Context(), in.User.ID)
-	if err != nil || me != in.User {
+	if err != nil || me.User != in.User {
 		t.Errorf("after refusals Me() = %+v, %v; want nothing changed", me, err)
 	}
 }

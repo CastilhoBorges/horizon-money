@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"net/netip"
 	"regexp"
 	"strconv"
@@ -83,6 +84,8 @@ func TestServeAnswersHealthcheckAndStopsOnCancel(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 
+	expectMCPDoor(t, port)
+
 	conn, err := pgx.Connect(t.Context(), dbURL)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
@@ -158,5 +161,24 @@ func TestUsersResetPasswordPrintsAPasswordThatSignsIn(t *testing.T) {
 	err = run(context.Background(), []string{cmdUsers, cmdResetPassword, "nobody@example.test"}, getenv, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "no account with that email") {
 		t.Errorf("an unknown email: %v, want \"no account with that email\"", err)
+	}
+}
+
+// expectMCPDoor checks that the server mounts the MCP door: a request without a token is refused with a
+// Bearer challenge, where a server without the door answers 404.
+func expectMCPDoor(t *testing.T, port string) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://127.0.0.1:"+port+"/mcp", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("POST /mcp: %v", err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusUnauthorized || !strings.HasPrefix(res.Header.Get("WWW-Authenticate"), "Bearer") {
+		t.Errorf("POST /mcp without a token: %d, want 401 with a Bearer challenge from the MCP door", res.StatusCode)
 	}
 }

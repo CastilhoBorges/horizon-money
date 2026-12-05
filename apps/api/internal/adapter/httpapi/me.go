@@ -7,46 +7,16 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/dto"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 )
 
 const meTag = "Me"
 
-// meBody is the caller's profile and settings. It never carries a credential (golden rule 13).
-type meBody struct {
-	ID                   string `json:"id" format:"uuid"`
-	Email                string `json:"email"`
-	DisplayName          string `json:"display_name"`
-	Timezone             string `json:"timezone" example:"America/Sao_Paulo" doc:"IANA name; defines today."`
-	MainCurrency         string `json:"main_currency" example:"BRL" doc:"Currency of the consolidated view."`
-	SavingsRateTargetMin string `json:"savings_rate_target_min" example:"20.00" doc:"Lower bound of the ideal savings rate, in percent."`
-	SavingsRateTargetMax string `json:"savings_rate_target_max" example:"30.00" doc:"Upper bound of the ideal savings rate, in percent."`
-}
+type meOutput struct{ Body dto.MeBody }
 
-func meDTO(u domain.User) meBody {
-	return meBody{
-		ID:                   u.ID.String(),
-		Email:                u.Email,
-		DisplayName:          u.DisplayName,
-		Timezone:             u.Timezone,
-		MainCurrency:         u.MainCurrency.Code(),
-		SavingsRateTargetMin: u.SavingsTarget.Min.Format(),
-		SavingsRateTargetMax: u.SavingsTarget.Max.Format(),
-	}
-}
-
-type meOutput struct{ Body meBody }
-
-type updateMeInput struct {
-	Body struct {
-		DisplayName          *string `json:"display_name,omitempty"`
-		Timezone             *string `json:"timezone,omitempty" example:"America/Sao_Paulo"`
-		MainCurrency         *string `json:"main_currency,omitempty" example:"BRL"`
-		SavingsRateTargetMin *string `json:"savings_rate_target_min,omitempty" example:"20" doc:"Percent, up to two decimals."`
-		SavingsRateTargetMax *string `json:"savings_rate_target_max,omitempty" example:"30" doc:"Percent, up to two decimals."`
-	}
-}
+type updateMeInput struct{ Body dto.UpdateMeInputBody }
 
 type changePasswordInput struct {
 	Body struct {
@@ -55,16 +25,16 @@ type changePasswordInput struct {
 	}
 }
 
-// tokenBody is a personal access token as lists show it: never its value.
-type tokenBody struct {
+// TokenBody is a personal access token as lists show it: never its value.
+type TokenBody struct {
 	ID         string  `json:"id" format:"uuid"`
 	Name       string  `json:"name"`
 	CreatedAt  string  `json:"created_at" format:"date-time"`
 	LastUsedAt *string `json:"last_used_at" format:"date-time" doc:"Null until the token is first used."`
 }
 
-func tokenDTO(t domain.AccessToken) tokenBody {
-	out := tokenBody{ID: t.ID.String(), Name: t.Name, CreatedAt: instant(t.CreatedAt)}
+func tokenDTO(t domain.AccessToken) TokenBody {
+	out := TokenBody{ID: t.ID.String(), Name: t.Name, CreatedAt: instant(t.CreatedAt)}
 	if t.LastUsedAt != nil {
 		used := instant(*t.LastUsedAt)
 		out.LastUsedAt = &used
@@ -77,7 +47,7 @@ func instant(t time.Time) string { return t.UTC().Format(time.RFC3339) }
 
 // createdTokenBody is a new token with its value, which this response carries once.
 type createdTokenBody struct {
-	tokenBody
+	TokenBody
 	Token string `json:"token" doc:"The token itself. It is shown only here; store it now."`
 }
 
@@ -91,7 +61,7 @@ type createdTokenOutput struct{ Body createdTokenBody }
 
 type listTokensOutput struct {
 	Body struct {
-		Tokens []tokenBody `json:"tokens" doc:"Oldest first."`
+		Tokens []TokenBody `json:"tokens" doc:"Oldest first."`
 	}
 }
 
@@ -106,22 +76,16 @@ func registerMe(api huma.API, uc *app.Accounts) {
 			if err != nil {
 				return nil, problemFrom(err)
 			}
-			return &meOutput{Body: meDTO(u)}, nil
+			return &meOutput{Body: dto.Me(u)}, nil
 		})
 
 	huma.Register(api, operation(http.MethodPatch, "/me", "update-me", "Edit the caller's settings", meTag),
 		func(ctx context.Context, in *updateMeInput) (*meOutput, error) {
-			u, err := uc.UpdateSettings(ctx, caller(ctx), app.SettingsChange{
-				DisplayName:      in.Body.DisplayName,
-				Timezone:         in.Body.Timezone,
-				MainCurrency:     in.Body.MainCurrency,
-				SavingsTargetMin: in.Body.SavingsRateTargetMin,
-				SavingsTargetMax: in.Body.SavingsRateTargetMax,
-			})
+			u, err := uc.UpdateSettings(ctx, caller(ctx), in.Body.Change())
 			if err != nil {
 				return nil, problemFrom(err)
 			}
-			return &meOutput{Body: meDTO(u)}, nil
+			return &meOutput{Body: dto.Me(u)}, nil
 		})
 
 	password := sessionOperation(http.MethodPut, "/me/password", "change-password",
@@ -149,7 +113,7 @@ func registerTokens(api huma.API, uc *app.Accounts) {
 				return nil, problemFrom(err)
 			}
 			out := &listTokensOutput{}
-			out.Body.Tokens = make([]tokenBody, 0, len(tokens))
+			out.Body.Tokens = make([]TokenBody, 0, len(tokens))
 			for _, t := range tokens {
 				out.Body.Tokens = append(out.Body.Tokens, tokenDTO(t))
 			}
@@ -163,7 +127,7 @@ func registerTokens(api huma.API, uc *app.Accounts) {
 		if err != nil {
 			return nil, problemFrom(err)
 		}
-		return &createdTokenOutput{Body: createdTokenBody{tokenBody: tokenDTO(created.Token), Token: created.Secret}}, nil
+		return &createdTokenOutput{Body: createdTokenBody{TokenBody: tokenDTO(created.Token), Token: created.Secret}}, nil
 	})
 
 	revoke := sessionOperation(http.MethodDelete, "/me/tokens/{id}", "revoke-token", "Revoke a personal access token", meTag)

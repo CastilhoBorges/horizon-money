@@ -403,26 +403,38 @@ apps/api/
 - **Auth:** `Authorization: Bearer <token>`, where the token is either an OAuth access token (§6.7) or a
   personal access token. An unauthenticated request gets `401` with a `WWW-Authenticate` header pointing
   at the protected-resource metadata, so clients can discover the OAuth flow.
+  - *Amended by `2026-12-05-mcp-server-design.md`:* until #13, `/mcp` takes only a personal access token, and
+    the 401 carries `WWW-Authenticate: Bearer` without the metadata. A session cookie never opens it.
 - **Reachability:** cloud clients such as the Claude apps call the server from the internet, so the install
   needs a public HTTPS URL. The README covers a domain with a reverse proxy, and tunnels such as Cloudflare
   Tunnel or Tailscale Funnel. Local clients (Claude Code, Cursor) also work on `localhost` with a token.
 - **Prompts:** ready-made MCP prompts for common jobs, such as "close my month", "can I afford X?" and
   "log today's spending". They are as much a part of the product as the tools.
+  - *Amended by `2026-12-05-mcp-server-design.md`:* they are `close_month`, `can_i_afford` and `log_spending`.
+    "Close my month" shows the summary, then asks the user what to do next.
 - Tools map 1:1 to use cases: list/get workspaces, month summary, year summary, balance table, day detail,
   horizon, list/create/update/delete movement (with scope), create transfer, transfer suggestion,
   list/create tags, get/set forecast categories, set checked day, consolidated view.
+  - *Amended by `2026-12-05-mcp-server-design.md`:* 27 tools, one per use case except authentication, listed
+    in that spec's §6. They add get/delete transfer, check/uncheck day, tag totals and the user's
+    settings (with `today`). The transfer suggestion and the consolidated view come with their use
+    cases (#15).
 - **Tool design** (mcp-builder guidance):
   - Names are action-oriented with one prefix (`horizon_list_workspaces`, `horizon_create_movement`,
     `horizon_get_month_summary`, …).
   - Descriptions are concise and in English, with the pt-BR terms in parentheses, so agents understand
     "diário", "previsão" and the rest.
   - Every tool declares an output schema and returns structured content plus a short text summary.
+    - *Amended by `2026-12-05-mcp-server-design.md`:* the structured content is the DTO the HTTP route
+      returns. The text carries the data: a compact text for the five large results, the JSON for the
+      rest, since agents read the text. The descriptions and hints make the agent ask rather than guess.
   - List tools paginate and filter, so a response never floods the agent's context.
   - Errors are actionable: they name the problem and the next step, e.g. "date is before the workspace
     start date 2026-11-01; use a date on or after it".
   - Annotations: `readOnlyHint` on reads, `destructiveHint` on deletes, `idempotentHint` where true,
     `openWorldHint: false` everywhere except the rate lookup.
 - Create tools take an optional `idempotency_key`.
+  - *Amended by `2026-12-05-mcp-server-design.md`:* it comes with idempotent creates in HTTP (#16).
 - Responses are compact DTOs, because agent context is expensive.
 
 ### 6.7 Authentication and security

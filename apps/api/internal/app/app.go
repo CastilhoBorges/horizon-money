@@ -56,12 +56,18 @@ func (c core) today(ctx context.Context, userID domain.ID) (domain.Date, domain.
 	if err != nil {
 		return domain.Date{}, domain.User{}, fmt.Errorf("load the caller: %w", err)
 	}
+	today, err := c.todayOf(ctx, u)
+	return today, u, err
+}
+
+// todayOf is the user's current date in their timezone.
+func (c core) todayOf(ctx context.Context, u domain.User) (domain.Date, error) {
 	loc, err := time.LoadLocation(u.Timezone)
 	if err != nil {
-		c.log.ErrorContext(ctx, "app.user.timezone_invalid", "user_id", userID.String())
-		return domain.Date{}, domain.User{}, fmt.Errorf("%w: user timezone", port.ErrCorrupt)
+		c.log.ErrorContext(ctx, "app.user.timezone_invalid", "user_id", u.ID.String())
+		return domain.Date{}, fmt.Errorf("%w: user timezone", port.ErrCorrupt)
 	}
-	return domain.Today(c.clock.Now(), loc), u, nil
+	return domain.Today(c.clock.Now(), loc), nil
 }
 
 // finish ends a use case: a broken rule is logged once at warn as <event>.denied with its code, and the

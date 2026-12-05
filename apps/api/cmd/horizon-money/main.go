@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strconv"
 	"syscall"
 	"time"
@@ -28,6 +29,7 @@ import (
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/argon2id"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/mcpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/ratelimit"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/web"
@@ -164,6 +166,10 @@ func serve(ctx context.Context, cfg config.Config, stdout io.Writer) error {
 			Auth:   httpapi.Credentials{Accounts: services.Accounts, Cookie: cookie},
 			App:    services,
 			Pages:  pages.Register,
+			MCP: mcpapi.Handler(mcpapi.NewServer(mcpapi.Deps{
+				App: services, Logger: logger, Version: buildVersion(), Caller: httpapi.CallerID,
+			})),
+			MCPAuth: httpapi.Bearer{Accounts: services.Accounts},
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
@@ -247,4 +253,23 @@ func healthcheck(ctx context.Context, cfg config.Config) error {
 		return fmt.Errorf("healthcheck: status %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// buildVersion is the version the server announces to MCP clients.
+func buildVersion() string { return versionOf(debug.ReadBuildInfo()) }
+
+// versionOf is the module's version, or the commit of a build from a checkout, or "dev".
+func versionOf(info *debug.BuildInfo, ok bool) string {
+	if !ok || info == nil {
+		return "dev"
+	}
+	if v := info.Main.Version; v != "" && v != "(devel)" {
+		return v
+	}
+	for _, s := range info.Settings {
+		if s.Key == "vcs.revision" && s.Value != "" {
+			return s.Value
+		}
+	}
+	return "dev"
 }

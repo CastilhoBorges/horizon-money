@@ -21,12 +21,15 @@ const apiVersion = "1"
 
 // Deps are what the router needs. App may be zero when only the OpenAPI document is wanted. Pages, when
 // set, mounts the account pages on the same server, behind the same request id, access line and
-// cross-origin protection.
+// cross-origin protection. MCP, when set, is the MCP door, served at /mcp behind the same middleware to
+// the callers MCPAuth identifies (ADR-0023).
 type Deps struct {
-	Logger *slog.Logger
-	Auth   Authenticator
-	App    app.Services
-	Pages  func(mux *http.ServeMux)
+	Logger  *slog.Logger
+	Auth    Authenticator
+	App     app.Services
+	Pages   func(mux *http.ServeMux)
+	MCP     http.Handler
+	MCPAuth Authenticator
 }
 
 // NewRouter returns the HTTP handler for the whole API: /healthz, the OpenAPI document and docs under
@@ -47,6 +50,12 @@ func NewRouter(d Deps) http.Handler {
 	if d.Pages != nil {
 		d.Pages(mux)
 	}
+	if d.MCP != nil {
+		if d.MCPAuth == nil {
+			d.MCPAuth = NoAccounts{}
+		}
+		mux.Handle("/mcp", Route("/mcp", requireCaller(d.MCPAuth, d.MCP)))
+	}
 	return observe(logger, crossOriginProtection().Handler(mux))
 }
 
@@ -56,10 +65,7 @@ func NewRouter(d Deps) http.Handler {
 func crossOriginProtection() *http.CrossOriginProtection {
 	cop := http.NewCrossOriginProtection()
 	cop.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		body, _ := json.Marshal(newProblem(http.StatusForbidden, "request.cross_origin"))
-		w.Header().Set("Content-Type", "application/problem+json")
-		w.WriteHeader(http.StatusForbidden)
-		_, _ = w.Write(body)
+		writeRawProblem(w, newProblem(http.StatusForbidden, "request.cross_origin"))
 	}))
 	return cop
 }

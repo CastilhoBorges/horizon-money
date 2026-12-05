@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
@@ -123,5 +124,29 @@ func TestRunUsersNeedsAKnownSubcommandAndAnEmail(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "users reset-password <email>") {
 			t.Errorf("run(%v) error = %v, want the usage", args, err)
 		}
+	}
+}
+
+func TestVersionOfTheBuild(t *testing.T) {
+	t.Parallel()
+	checkout := func(settings ...debug.BuildSetting) *debug.BuildInfo {
+		return &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}, Settings: settings}
+	}
+	for name, tc := range map[string]struct {
+		info *debug.BuildInfo
+		ok   bool
+		want string
+	}{
+		"a module version":       {&debug.BuildInfo{Main: debug.Module{Version: "v1.4.0"}}, true, "v1.4.0"},
+		"a checkout":             {checkout(debug.BuildSetting{Key: "vcs.revision", Value: "5990e8e1d2c3"}), true, "5990e8e1d2c3"},
+		"a checkout without vcs": {checkout(), true, "dev"},
+		"no build info":          {nil, false, "dev"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := versionOf(tc.info, tc.ok); got != tc.want {
+				t.Errorf("versionOf() = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

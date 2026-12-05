@@ -16,6 +16,9 @@ import (
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/domain"
 )
 
+// problemJSON is the media type of every refusal.
+const problemJSON = "application/problem+json"
+
 // problem is the RFC 9457 body every error carries.
 type problem struct {
 	Type   string `json:"type"`
@@ -92,7 +95,7 @@ func TestEveryAPIOperationNeedsACaller(t *testing.T) {
 			t.Errorf("%s %s: status = %d, want %d", method, path, rec.Code, http.StatusUnauthorized)
 			continue
 		}
-		if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+		if got := rec.Header().Get("Content-Type"); got != problemJSON {
 			t.Errorf("%s %s: Content-Type = %q, want application/problem+json", method, path, got)
 		}
 		if got := rec.Header().Get("WWW-Authenticate"); !strings.HasPrefix(got, "Bearer") {
