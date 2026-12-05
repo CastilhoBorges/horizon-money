@@ -4,6 +4,7 @@ package httpapi_test
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,7 +12,16 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/mcpapi"
+	"github.com/CastilhoBorges/horizon-money/apps/api/internal/app"
 )
+
+// mcpDoor is the MCP door over the services, as main mounts it.
+func mcpDoor(services app.Services, logger *slog.Logger) http.Handler {
+	return mcpapi.Handler(mcpapi.NewServer(mcpapi.Deps{App: services, Logger: logger, Version: "test", Caller: httpapi.CallerID}))
+}
 
 // agentConn is a client's MCP session, opened on first use and shared by the client's copies, such as
 // its subtests.

@@ -45,7 +45,8 @@ type movingClock struct{ at time.Time }
 
 func (c *movingClock) Now() time.Time { return c.at }
 
-// realAPI is the API behind the production authenticator: sessions and personal access tokens.
+// realAPI is the API behind the production authenticators: sessions and personal access tokens on
+// /api/v1, personal access tokens alone on /mcp.
 type realAPI struct {
 	t        *testing.T
 	router   http.Handler
@@ -68,6 +69,7 @@ func newRealAPI(t *testing.T) *realAPI {
 	cookie := httpapi.SessionCookie{Secure: true}
 	router := httpapi.NewRouter(httpapi.Deps{
 		Logger: logger, Auth: httpapi.Credentials{Accounts: services.Accounts, Cookie: cookie}, App: services,
+		MCP: mcpDoor(services, logger), MCPAuth: httpapi.Bearer{Accounts: services.Accounts},
 	})
 	return &realAPI{t: t, router: router, accounts: services.Accounts, repos: store.Repositories(), clock: clock, cookie: cookie}
 }

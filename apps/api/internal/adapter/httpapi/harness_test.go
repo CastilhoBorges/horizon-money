@@ -19,7 +19,6 @@ import (
 
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/argon2id"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/httpapi"
-	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/mcpapi"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/postgres/pgtest"
 	"github.com/CastilhoBorges/horizon-money/apps/api/internal/adapter/ratelimit"
@@ -106,9 +105,8 @@ func newClientLogging(t *testing.T, at time.Time, logger *slog.Logger) *client {
 		t.Fatalf("create user: %v", err)
 	}
 	services := newServices(store, at, logger)
-	door := mcpapi.NewServer(mcpapi.Deps{App: services, Logger: logger, Version: "test", Caller: httpapi.CallerID})
 	router := httpapi.NewRouter(httpapi.Deps{
-		Logger: logger, Auth: tokenAuth{}, App: services, MCP: mcpapi.Handler(door), MCPAuth: tokenAuth{},
+		Logger: logger, Auth: tokenAuth{}, App: services, MCP: mcpDoor(services, logger), MCPAuth: tokenAuth{},
 	})
 	return &client{t: t, router: router, repos: store.Repositories(), userID: u.ID, agent: &agentConn{t: t}}
 }

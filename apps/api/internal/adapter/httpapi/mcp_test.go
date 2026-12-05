@@ -7,9 +7,13 @@ import (
 	"encoding/json"
 	"log/slog"
 	"maps"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // mcpScenario calls tools as one user and records which tools it called.
@@ -277,5 +281,49 @@ func TestMCP_LargeResultsReadAsCompactText(t *testing.T) {
 	var fromText workspace
 	if err := json.Unmarshal([]byte(resultText(res)), &fromText); err != nil || fromText != w {
 		t.Errorf("horizon_get_workspace text = %q, want the workspace's JSON", resultText(res))
+	}
+}
+
+func TestMCP_TakesOnlyAPersonalAccessToken(t *testing.T) {
+	t.Parallel()
+	a := newRealAPI(t)
+	p := a.person()
+	secret, _ := a.newToken(p.session, "agent")
+	revoked, revokedID := a.newToken(p.session, "old")
+	a.expect(http.MethodDelete, pathTokens+"/"+revokedID, nil, a.withSession(p.session), http.StatusNoContent, nil)
+
+	srv := httptest.NewServer(a.router)
+	t.Cleanup(srv.Close)
+	cs, err := connectMCP(t, srv.URL+"/mcp", secret)
+	if err != nil {
+		t.Fatalf("connect with the token: %v", err)
+	}
+	res, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: "horizon_get_settings", Arguments: object{}})
+	if err != nil || res.IsError {
+		t.Fatalf("horizon_get_settings with the token: %v %s", err, resultText(res))
+	}
+	if me, _ := res.StructuredContent.(map[string]any); me["id"] != p.id.String() {
+		t.Errorf("horizon_get_settings = %v, want the token's owner", res.StructuredContent)
+	}
+
+	initialize := object{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": object{
+		"protocolVersion": "2025-06-18", "capabilities": object{}, "clientInfo": object{"name": "test-agent", "version": "0"},
+	}}
+	for name, cred := range map[string]credential{
+		"no credential":               noCredential,
+		"a session cookie":            a.withSession(p.session),
+		"an unknown token":            withBearer("hm_pat_UNKNOWNUNKNOWNUNKNOWNUNKN"),
+		"a revoked token":             withBearer(revoked),
+		"a session as a bearer token": withBearer(p.session),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			rec := a.with(t).send(http.MethodPost, "/mcp", initialize, cred, func(r *http.Request) {
+				r.Header.Set("Accept", "application/json, text/event-stream")
+			})
+			if rec.Code != http.StatusUnauthorized || !strings.HasPrefix(rec.Header().Get("WWW-Authenticate"), "Bearer") {
+				t.Errorf("POST /mcp: %d, WWW-Authenticate %q; want 401 with a Bearer challenge", rec.Code, rec.Header().Get("WWW-Authenticate"))
+			}
+		})
 	}
 }
