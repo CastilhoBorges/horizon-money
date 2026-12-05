@@ -16,6 +16,7 @@ func addViewTools(s *mcp.Server, d door) {
 		name: "horizon_list_movements", title: "List movements", hints: "R",
 		description: "List a workspace's movement lines in a date range, by date, one page at a time; filter by type or tag. A series shows one line per occurrence, with the occurrence's date to edit or delete it.",
 		enums:       []enum{typeEnum},
+		text:        linesText,
 		run: func(ctx context.Context, user domain.ID, in listMovementsIn) (dto.ListMovementsOutputBody, error) {
 			return withID(in.WorkspaceID, func(id domain.ID) (dto.ListMovementsOutputBody, error) {
 				q, err := dto.MovementsQuery{
@@ -33,6 +34,7 @@ func addViewTools(s *mcp.Server, d door) {
 		name: "horizon_get_month_table", title: "The balance table of a month", hints: "R",
 		description: "The day-by-day balance table of a month: each day's totals per type, transfers, forecast, end balance and status on the balance scale.",
 		enums:       []enum{typeEnum},
+		text:        daysText,
 		run: func(ctx context.Context, user domain.ID, in monthTableIn) (dto.DaysOutputBody, error) {
 			return withMonth(in.WorkspaceID, in.Month, func(id domain.ID, month domain.Month) (dto.DaysOutputBody, error) {
 				v, err := views.Month(ctx, user, id, month, domain.MovementType(in.Type))
@@ -43,6 +45,7 @@ func addViewTools(s *mcp.Server, d door) {
 	add(s, d, tool[horizonIn, dto.DaysOutputBody]{
 		name: "horizon_get_horizon", title: "The balance over the coming months", hints: "R",
 		description: "The day-by-day balance table over the coming months, from the current month unless from is given: where the balance is heading.",
+		text:        daysText,
 		run: func(ctx context.Context, user domain.ID, in horizonIn) (dto.DaysOutputBody, error) {
 			return withID(in.WorkspaceID, func(id domain.ID) (dto.DaysOutputBody, error) {
 				from, err := dto.OptionalMonth(in.From)
@@ -82,6 +85,7 @@ func addViewTools(s *mcp.Server, d door) {
 	add(s, d, tool[yearIn, dto.YearSummaryOutputBody]{
 		name: "horizon_get_year_summary", title: "The summary of a year", hints: "R",
 		description: "A year's summary month by month, with the year's totals. Future months are projections that include the forecast.",
+		text:        yearText,
 		run: func(ctx context.Context, user domain.ID, in yearIn) (dto.YearSummaryOutputBody, error) {
 			return withID(in.WorkspaceID, func(id domain.ID) (dto.YearSummaryOutputBody, error) {
 				year, err := domain.ParseYear(in.Year)
@@ -96,6 +100,7 @@ func addViewTools(s *mcp.Server, d door) {
 	add(s, d, tool[monthIn, dto.TagsSummaryOutputBody]{
 		name: "horizon_get_tag_totals", title: "The totals of a month per tag", hints: "R",
 		description: "A month's totals per type for each tag, and for the untagged movements. A movement with several tags counts under each.",
+		text:        tagTotalsText,
 		run: func(ctx context.Context, user domain.ID, in monthIn) (dto.TagsSummaryOutputBody, error) {
 			return withMonth(in.WorkspaceID, in.Month, func(id domain.ID, month domain.Month) (dto.TagsSummaryOutputBody, error) {
 				v, err := views.TagTotals(ctx, user, id, month)

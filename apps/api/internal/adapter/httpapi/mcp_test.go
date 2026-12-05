@@ -4,6 +4,7 @@ package httpapi_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"log/slog"
 	"maps"
 	"slices"
@@ -240,5 +241,41 @@ func TestMCP_LogsEachCallWithoutItsData(t *testing.T) {
 		if strings.Contains(out, secret) {
 			t.Errorf("the log carries %q", secret)
 		}
+	}
+}
+
+func TestMCP_LargeResultsReadAsCompactText(t *testing.T) {
+	t.Parallel()
+	c := newClient(t)
+	w := c.newWorkspace(mainName)
+	c.add(w, expense, ten, nov03, marketName)
+	ws := object{keyWorkspaceID: w.ID}
+	with := func(extra object) object {
+		args := maps.Clone(ws)
+		maps.Copy(args, extra)
+		return args
+	}
+
+	for name, tc := range map[string]struct {
+		args object
+		text string
+	}{
+		"horizon_get_month_table":  {with(object{keyMonth: novMonth}), "Balance table in BRL, 2026-11-01 to 2026-11-30."},
+		"horizon_get_horizon":      {ws, "Balance table in BRL, 2026-11-01 to 2027-01-31."},
+		"horizon_list_movements":   {with(object{"from": nov01, "to": "2026-11-30"}), "Movement lines in BRL."},
+		"horizon_get_year_summary": {with(object{"year": "2026"}), "Year 2026 in BRL."},
+		"horizon_get_tag_totals":   {with(object{keyMonth: novMonth}), "Totals per tag in BRL, 2026-11."},
+	} {
+		res := c.tool(name, tc.args)
+		if text := resultText(res); res.IsError || !strings.HasPrefix(text, tc.text) || res.StructuredContent == nil {
+			t.Errorf("%s: text %q, structured %v; want the compact text %q and the DTO", name, text, res.StructuredContent != nil, tc.text)
+		}
+	}
+
+	// A small result reads as its JSON, which the SDK writes.
+	res := c.tool("horizon_get_workspace", ws)
+	var fromText workspace
+	if err := json.Unmarshal([]byte(resultText(res)), &fromText); err != nil || fromText != w {
+		t.Errorf("horizon_get_workspace text = %q, want the workspace's JSON", resultText(res))
 	}
 }
