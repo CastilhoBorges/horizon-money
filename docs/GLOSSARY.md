@@ -69,3 +69,5 @@ identifiers, API fields, MCP tool names and docs.
 | session-only operation | An API operation that takes a session but not a token: changing the password and managing tokens |
 | trusted proxy | A proxy listed in `TRUSTED_PROXIES`, whose `X-Forwarded-For` names the client for the rate limits |
 | account pages | Server-rendered sign-up, login, consent, onboarding and "connect your agent" pages |
+| connect your agent | The page with the MCP URL, the steps per client and the personal access tokens (`/connect`) |
+| message catalogue | The pages' strings per language, under English keys (`internal/adapter/web/messages`) |

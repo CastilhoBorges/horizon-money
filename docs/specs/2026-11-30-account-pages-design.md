@@ -48,6 +48,7 @@ without a frontend framework, and they stay plain until the web app restyles the
 1. **Two PRs:** the accounts API (#39) first, then these pages.
 2. **The pages are the only door for credentials;** the API has no JSON sign-in.
 3. **Test seams:** as in section 10.
+4. **The balance field has a money mask** instead of asking for a format (section 5).
 
 ## 4. Approaches considered (page mechanics)
 
@@ -94,10 +95,16 @@ without a frontend framework, and they stay plain until the web app restyles the
   case keeps the default.
 - **Onboarding's currency** *(my call)*: a three-letter text field, prefilled with `BRL`, with a
   `datalist` of common codes. #15 swaps it for the rate provider's list.
-- **Onboarding's balance** *(my call)*: typed the way the page's language writes numbers. pt-BR takes
-  `1.234,56` or `1234,56`, and en takes `1,234.56` or `1234.56`. One function in the page adapter turns
-  it into the decimal text the use case parses, and nothing else changes the amount. A placeholder shows
-  the format.
+- **Onboarding's balance** (decision 4): a money mask. The person types digits only, and the field fills
+  the amount from the cents up, in the page's language and with the currency field's decimals: `123456`
+  shows `1.234,56` in pt-BR and `1,234.56` in en, and `123.456` for JPY. A typed `0` stays `0,00`. The
+  placeholder is the empty amount (`0,00`), not an instruction.
+  - A negative balance: a minus sign typed anywhere, or an "the balance is negative" box under the field,
+    since phone keypads often have no minus key *(added after review)*.
+  - The mask is `/static/money.js`, a module that `app.js` loads.
+  - Without JavaScript, the field still takes the language's own format (`1.234,56` or `1234,56`;
+    `1,234.56` or `1234.56`). One function in the page adapter turns it into the decimal text the use
+    case parses, and refuses anything ambiguous, such as `12.5` in pt-BR.
 - **"Connect your agent"** shows the steps for:
   - the Claude apps (add a custom connector with the URL; OAuth arrives in #13);
   - Claude Code (`claude mcp add --transport http …`, with the token header);
@@ -172,6 +179,7 @@ without a frontend framework, and they stay plain until the web app restyles the
 | Rendering unit, no Docker | every page renders in both languages with its headers; no template holds an inline `<script>`, a `style` attribute or an outside URL | the look |
 | Language unit | `?lang`, the cookie, `Accept-Language`, the fallback | — |
 | Local number unit | the pt-BR and en formats, and malformed input | — |
+| Money mask unit (`node --test`, in the CI tooling job) | digits filling from the cents, grouping per language, the currency's decimals, the minus sign | the caret and the browser's events, checked by hand |
 | `next` unit | local paths pass; `//host`, `/\host`, `https://…` and the like are dropped | — |
 | **Pages through `httptest` on a real Postgres** (`integration`) | sign-up sets the cookie with its flags; onboarding creates the workspace, which the API then lists; `/connect` shows the MCP URL; a created token is shown once and works as a bearer on the API; revoking; log-in gives one error for both wrong cases; sign-up closed; log-out ends the session; the 429 page; a signed-out visit goes to log-in with `next`; a cross-origin form `POST` is refused | the look, which the maintainer reviews from screenshots |
 
