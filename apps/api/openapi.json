@@ -333,13 +333,36 @@
       "CreatedTokenBody": {
         "additionalProperties": false,
         "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "last_used_at": {
+            "description": "Null until the token is first used.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
           "token": {
             "description": "The token itself. It is shown only here; store it now.",
             "type": "string"
           }
         },
         "required": [
-          "token"
+          "token",
+          "id",
+          "name",
+          "created_at",
+          "last_used_at"
         ],
         "type": "object"
       },
@@ -722,8 +745,47 @@
       "MonthSummaryBody": {
         "additionalProperties": false,
         "properties": {
+          "average_daily": {
+            "description": "Daily spending per elapsed day; null when no day has elapsed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "card": {
+            "type": "string"
+          },
+          "cost_label": {
+            "description": "within_income or above_income.",
+            "type": "string"
+          },
+          "cost_of_living": {
+            "type": "string"
+          },
+          "daily": {
+            "type": "string"
+          },
           "daily_forecast": {
             "description": "The daily value of the forecast, to compare with average_daily.",
+            "type": "string"
+          },
+          "elapsed_days": {
+            "description": "The days average_daily divides by.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "forecast_days": {
+            "description": "The days after today that carry the forecast.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "forecast_remaining": {
+            "type": "string"
+          },
+          "income": {
             "type": "string"
           },
           "month": {
@@ -731,23 +793,170 @@
               "2026-11"
             ],
             "type": "string"
+          },
+          "performance": {
+            "description": "Income minus every cost and the remaining forecast.",
+            "type": "string"
+          },
+          "performance_label": {
+            "description": "money_left or short.",
+            "type": "string"
+          },
+          "saving": {
+            "type": "string"
+          },
+          "savings_band": {
+            "description": "below, within or above the caller's target band; null when there is no rate.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "savings_rate": {
+            "description": "Savings as a percent of income, such as 27.14; null when there is no income.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transfers_in": {
+            "type": "string"
+          },
+          "transfers_out": {
+            "type": "string"
           }
         },
         "required": [
           "month",
-          "daily_forecast"
+          "daily_forecast",
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card",
+          "transfers_in",
+          "transfers_out",
+          "forecast_days",
+          "forecast_remaining",
+          "elapsed_days",
+          "performance",
+          "performance_label",
+          "savings_rate",
+          "savings_band",
+          "cost_of_living",
+          "cost_label",
+          "average_daily"
         ],
         "type": "object"
       },
       "MonthSummaryOutputBody": {
         "additionalProperties": false,
         "properties": {
+          "average_daily": {
+            "description": "Daily spending per elapsed day; null when no day has elapsed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "card": {
+            "type": "string"
+          },
+          "cost_label": {
+            "description": "within_income or above_income.",
+            "type": "string"
+          },
+          "cost_of_living": {
+            "type": "string"
+          },
           "currency": {
+            "type": "string"
+          },
+          "daily": {
+            "type": "string"
+          },
+          "daily_forecast": {
+            "description": "The daily value of the forecast, to compare with average_daily.",
+            "type": "string"
+          },
+          "elapsed_days": {
+            "description": "The days average_daily divides by.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "forecast_days": {
+            "description": "The days after today that carry the forecast.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "forecast_remaining": {
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
+          "month": {
+            "examples": [
+              "2026-11"
+            ],
+            "type": "string"
+          },
+          "performance": {
+            "description": "Income minus every cost and the remaining forecast.",
+            "type": "string"
+          },
+          "performance_label": {
+            "description": "money_left or short.",
+            "type": "string"
+          },
+          "saving": {
+            "type": "string"
+          },
+          "savings_band": {
+            "description": "below, within or above the caller's target band; null when there is no rate.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "savings_rate": {
+            "description": "Savings as a percent of income, such as 27.14; null when there is no income.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transfers_in": {
+            "type": "string"
+          },
+          "transfers_out": {
             "type": "string"
           }
         },
         "required": [
-          "currency"
+          "currency",
+          "month",
+          "daily_forecast",
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card",
+          "transfers_in",
+          "transfers_out",
+          "forecast_days",
+          "forecast_remaining",
+          "elapsed_days",
+          "performance",
+          "performance_label",
+          "savings_rate",
+          "savings_band",
+          "cost_of_living",
+          "cost_label",
+          "average_daily"
         ],
         "type": "object"
       },
@@ -963,10 +1172,25 @@
       "TagSummaryRow": {
         "additionalProperties": false,
         "properties": {
+          "card": {
+            "type": "string"
+          },
           "color": {
             "type": "string"
           },
+          "daily": {
+            "type": "string"
+          },
+          "expense": {
+            "type": "string"
+          },
+          "income": {
+            "type": "string"
+          },
           "name": {
+            "type": "string"
+          },
+          "saving": {
             "type": "string"
           },
           "tag_id": {
@@ -977,7 +1201,12 @@
         "required": [
           "tag_id",
           "name",
-          "color"
+          "color",
+          "income",
+          "expense",
+          "daily",
+          "saving",
+          "card"
         ],
         "type": "object"
       },

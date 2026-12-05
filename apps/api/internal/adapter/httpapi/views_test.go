@@ -94,11 +94,10 @@ func rowOn(t *testing.T, v daysView, day string) dayRow {
 	return dayRow{}
 }
 
-func TestViews_AcceptanceFixture(t *testing.T) {
-	t.Parallel()
-
-	// Today is 2026-11-27 in São Paulo (§4.14).
-	c := newClientAt(t, time.Date(2026, time.November, 27, 15, 0, 0, 0, time.UTC))
+// acceptanceFixture builds the workspace of the product spec's §4.14 on a client whose today is
+// 2026-11-27: a forecast of 1,250.00 a month and the movements of November 1 to 7.
+func acceptanceFixture(c *client) workspace {
+	c.t.Helper()
 	w := c.newWorkspace(mainName)
 	c.setForecast(w, "350.00", "300.00", "600.00")
 	c.add(w, daily, "23.40", "2026-11-01", "")
@@ -114,6 +113,15 @@ func TestViews_AcceptanceFixture(t *testing.T) {
 	c.add(w, card, "2135.80", "2026-11-06", "")
 	c.add(w, expense, "1450.00", "2026-11-06", "")
 	c.add(w, daily, "64.60", "2026-11-07", "")
+	return w
+}
+
+func TestViews_AcceptanceFixture(t *testing.T) {
+	t.Parallel()
+
+	// Today is 2026-11-27 in São Paulo (§4.14).
+	c := newClientAt(t, time.Date(2026, time.November, 27, 15, 0, 0, 0, time.UTC))
+	w := acceptanceFixture(c)
 
 	want := map[string]string{
 		"2026-11-01": "226.60", "2026-11-02": "217.70", nov03: "660.15", nov04: "624.95",

@@ -112,8 +112,8 @@ func dayDetailDTO(d app.DayDetail) *dayDetailOutput {
 	return out
 }
 
-// calculationsBody is the calculations of a month or a year (§4.10, §4.11).
-type calculationsBody struct {
+// CalculationsBody is the calculations of a month or a year (§4.10, §4.11).
+type CalculationsBody struct {
 	Income            string  `json:"income"`
 	Expense           string  `json:"expense"`
 	Daily             string  `json:"daily"`
@@ -133,9 +133,9 @@ type calculationsBody struct {
 	AverageDaily      *string `json:"average_daily" doc:"Daily spending per elapsed day; null when no day has elapsed."`
 }
 
-func calculationsDTO(c domain.Calculations, cur domain.Currency) calculationsBody {
+func calculationsDTO(c domain.Calculations, cur domain.Currency) CalculationsBody {
 	t := c.Totals
-	out := calculationsBody{
+	out := CalculationsBody{
 		Income: t.Income.Format(cur), Expense: t.Expense.Format(cur), Daily: t.Daily.Format(cur),
 		Saving: t.Saving.Format(cur), Card: t.Card.Format(cur),
 		TransfersIn: c.TransfersIn.Format(cur), TransfersOut: c.TransfersOut.Format(cur),
@@ -154,23 +154,23 @@ func calculationsDTO(c domain.Calculations, cur domain.Currency) calculationsBod
 	return out
 }
 
-// monthSummaryBody is one month's summary.
-type monthSummaryBody struct {
+// MonthSummaryBody is one month's summary.
+type MonthSummaryBody struct {
 	Month         string `json:"month" example:"2026-11"`
 	DailyForecast string `json:"daily_forecast" doc:"The daily value of the forecast, to compare with average_daily."`
-	calculationsBody
+	CalculationsBody
 }
 
-func monthSummaryDTO(m domain.MonthSummary, c domain.Currency) monthSummaryBody {
-	return monthSummaryBody{
-		Month: m.Month.String(), DailyForecast: m.DailyForecast.Format(c), calculationsBody: calculationsDTO(m.Calculations, c),
+func monthSummaryDTO(m domain.MonthSummary, c domain.Currency) MonthSummaryBody {
+	return MonthSummaryBody{
+		Month: m.Month.String(), DailyForecast: m.DailyForecast.Format(c), CalculationsBody: calculationsDTO(m.Calculations, c),
 	}
 }
 
 type monthSummaryOutput struct {
 	Body struct {
 		Currency string `json:"currency"`
-		monthSummaryBody
+		MonthSummaryBody
 	}
 }
 
@@ -178,8 +178,8 @@ type yearSummaryOutput struct {
 	Body struct {
 		Currency string             `json:"currency"`
 		Year     int                `json:"year"`
-		Months   []monthSummaryBody `json:"months" doc:"The 12 months; future months are projections that include the forecast."`
-		Totals   calculationsBody   `json:"totals" doc:"The year's calculations, computed from the sums of its months."`
+		Months   []MonthSummaryBody `json:"months" doc:"The 12 months; future months are projections that include the forecast."`
+		Totals   CalculationsBody   `json:"totals" doc:"The year's calculations, computed from the sums of its months."`
 	}
 }
 
@@ -193,7 +193,8 @@ type yearPathInput struct {
 	Year string `path:"year" doc:"The year, YYYY."`
 }
 
-type tagTotalsBody struct {
+// TagTotalsBody is a month's totals per movement type for one tag, or for the untagged movements.
+type TagTotalsBody struct {
 	Income  string `json:"income"`
 	Expense string `json:"expense"`
 	Daily   string `json:"daily"`
@@ -201,8 +202,8 @@ type tagTotalsBody struct {
 	Card    string `json:"card"`
 }
 
-func tagTotalsDTO(t domain.Totals, c domain.Currency) tagTotalsBody {
-	return tagTotalsBody{
+func tagTotalsDTO(t domain.Totals, c domain.Currency) TagTotalsBody {
+	return TagTotalsBody{
 		Income: t.Income.Format(c), Expense: t.Expense.Format(c), Daily: t.Daily.Format(c),
 		Saving: t.Saving.Format(c), Card: t.Card.Format(c),
 	}
@@ -212,7 +213,7 @@ type tagSummaryRow struct {
 	TagID string `json:"tag_id" format:"uuid"`
 	Name  string `json:"name"`
 	Color string `json:"color"`
-	tagTotalsBody
+	TagTotalsBody
 }
 
 type tagsSummaryInput struct {
@@ -225,7 +226,7 @@ type tagsSummaryOutput struct {
 		Currency string          `json:"currency"`
 		Month    string          `json:"month"`
 		Tags     []tagSummaryRow `json:"tags" doc:"The tags with a movement in the month, by name. A movement with several tags counts under each."`
-		Untagged tagTotalsBody   `json:"untagged"`
+		Untagged TagTotalsBody   `json:"untagged"`
 	}
 }
 
@@ -311,7 +312,7 @@ func monthSummary(views *app.Views) func(context.Context, *monthPathInput) (*mon
 				return nil, err
 			}
 			out := &monthSummaryOutput{}
-			out.Body.Currency, out.Body.monthSummaryBody = v.Currency.Code(), monthSummaryDTO(v.MonthSummary, v.Currency)
+			out.Body.Currency, out.Body.MonthSummaryBody = v.Currency.Code(), monthSummaryDTO(v.MonthSummary, v.Currency)
 			return out, nil
 		})
 	}
@@ -330,7 +331,7 @@ func yearSummary(views *app.Views) func(context.Context, *yearPathInput) (*yearS
 			}
 			out := &yearSummaryOutput{}
 			out.Body.Currency, out.Body.Year = v.Currency.Code(), v.Year
-			out.Body.Months = make([]monthSummaryBody, 0, len(v.Months))
+			out.Body.Months = make([]MonthSummaryBody, 0, len(v.Months))
 			for _, m := range v.Months {
 				out.Body.Months = append(out.Body.Months, monthSummaryDTO(m, v.Currency))
 			}
@@ -352,7 +353,7 @@ func tagsSummary(views *app.Views) func(context.Context, *tagsSummaryInput) (*ta
 			out.Body.Tags = make([]tagSummaryRow, 0, len(v.Tags))
 			for _, t := range v.Tags {
 				out.Body.Tags = append(out.Body.Tags, tagSummaryRow{
-					TagID: t.Tag.ID.String(), Name: t.Tag.Name, Color: string(t.Tag.Color), tagTotalsBody: tagTotalsDTO(t.Totals, v.Currency),
+					TagID: t.Tag.ID.String(), Name: t.Tag.Name, Color: string(t.Tag.Color), TagTotalsBody: tagTotalsDTO(t.Totals, v.Currency),
 				})
 			}
 			out.Body.Untagged = tagTotalsDTO(v.Untagged, v.Currency)
